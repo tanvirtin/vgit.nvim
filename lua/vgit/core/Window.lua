@@ -17,6 +17,7 @@ function Window:open(buffer, opts)
   local focus = opts.focus
 
   if opts.focus ~= nil then opts.focus = nil end
+  if opts.relative and opts.border == nil then opts.border = 'none' end
 
   local win_id = vim.api.nvim_open_win(buffer.bufnr, focus ~= nil and focus or false, opts)
 
