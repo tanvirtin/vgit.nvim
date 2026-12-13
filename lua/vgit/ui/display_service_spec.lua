@@ -130,4 +130,83 @@ describe('display_service:', function()
       assert.is_true(ok)
     end)
   end)
+
+  describe('build_commit_section', function()
+    local GitCommit = require('vgit.git.GitCommit')
+
+    it('should diff each file against the parent commit', function()
+      local commit = GitCommit({ hash = 'abc1234567890', parent_hash = 'def0000000000', message = 'Fix bug\n\nbody' })
+      commit.files = { { filename = 'a.lua' } }
+
+      local section = display_service.build_commit_section(commit)
+
+      eq('abc1234 Fix bug', section.title)
+      eq(
+        { { status = { filename = 'a.lua' }, range = { from = 'def0000000000', to = 'abc1234567890' } } },
+        section.entries
+      )
+    end)
+
+    it('should diff a root commit against the empty tree', function()
+      local commit = GitCommit({ hash = 'abc1234567890', message = 'Initial' })
+      commit.files = { { filename = 'a.lua' } }
+
+      eq(GitCommit.EMPTY_TREE_HASH, display_service.build_commit_section(commit).entries[1].range.from)
+    end)
+  end)
+
+  describe('load_commits', function()
+    local function make_repo(trees)
+      return {
+        tree = function(_, ref)
+          local tree = trees[ref]
+          return {
+            commit = function()
+              if not tree then return nil, { 'bad revision ' .. ref } end
+              return { commit_hash = ref }, nil
+            end,
+            files = function()
+              return tree, nil
+            end,
+          }
+        end,
+      }
+    end
+
+    it('should load every ref in order with its files', function()
+      local repo = make_repo({ one = { { filename = 'a.lua' } }, two = { { filename = 'b.lua' } } })
+
+      local commits, err = display_service.load_commits(repo, { 'one', 'two' })
+
+      assert.is_nil(err)
+      eq({ 'one', 'two' }, { commits[1].commit_hash, commits[2].commit_hash })
+      eq('b.lua', commits[2].files[1].filename)
+    end)
+
+    it('should keep only the wanted files, matching renames by their old name', function()
+      local repo = make_repo({
+        one = {
+          { filename = 'a.lua' },
+          { filename = 'b.lua' },
+          { filename = 'c.lua', old_filename = 'old.lua' },
+        },
+      })
+
+      local commits = display_service.load_commits(repo, { 'one' }, { 'b.lua', 'old.lua' })
+
+      eq(
+        { 'b.lua', 'c.lua' },
+        vim.tbl_map(function(file)
+          return file.filename
+        end, commits[1].files)
+      )
+    end)
+
+    it('should report a ref that cannot be read', function()
+      local commits, err = display_service.load_commits(make_repo({}), { 'nope' })
+
+      assert.is_nil(commits)
+      eq('Failed to get commit info: bad revision nope', err)
+    end)
+  end)
 end)

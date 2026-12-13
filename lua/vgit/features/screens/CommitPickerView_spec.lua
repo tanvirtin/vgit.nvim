@@ -12,9 +12,13 @@ package.loaded['vgit.settings.scene'] = nil
 package.loaded['vgit.ui.display_service'] = nil
 
 local display_service_show_diff_data = nil
+local shown_commit_refs = nil
 package.loaded['vgit.ui.display_service'] = {
   show_diff = function(data)
     display_service_show_diff_data = data
+  end,
+  show_commit_refs = function(repo, refs)
+    shown_commit_refs = { repo = repo, refs = refs }
   end,
   show_blame_view = function() end,
 }
@@ -194,6 +198,7 @@ end
 describe('CommitPickerView:', function()
   before_each(function()
     display_service_show_diff_data = nil
+    shown_commit_refs = nil
     mock_tree_commit = nil
     mock_tree_files = nil
     mounted_props = nil
@@ -344,42 +349,24 @@ describe('CommitPickerView:', function()
   end)
 
   describe('_on_select', function()
-    it('should hand the commit files to display_service.show_diff for loading', function()
-      mock_tree_commit = {
-        commit_hash = 'abc1234567890',
-        parent_hash = 'def0000000000',
-        hash = 'abc1234567890',
-        author = 'John Doe',
-        author_mail = 'john@example.com',
-        author_time = '1234567890',
-        message = 'Fix the login bug',
-      }
-      mock_tree_files = {
-        {
-          filename = 'file.lua',
-          old_filename = nil,
-          get_filetype = function()
-            return 'lua'
-          end,
-        },
-      }
-
+    it('should show the selected commit', function()
       local view = CommitPickerView()
       view:create(make_data({ repo = mock_repo }))
 
       view._destroyed = false
-      view:_on_select('abc1234567890')
+      mounted_props.on_select('abc1234567890')
 
-      assert.is_not_nil(display_service_show_diff_data)
-      eq('files', display_service_show_diff_data.type)
-      eq('unified', display_service_show_diff_data.layout_type)
-      eq('abc1234567890', display_service_show_diff_data.commit_info.hash)
-      eq(1, #display_service_show_diff_data.entries)
-      eq(1, #display_service_show_diff_data.entries[1].entries)
-      local pending = display_service_show_diff_data.entries[1].entries[1]
-      eq('file.lua', pending.status.filename)
-      eq({ from = 'def0000000000', to = 'abc1234567890' }, pending.range)
-      eq(mock_repo, display_service_show_diff_data.repo)
+      eq({ repo = mock_repo, refs = { 'abc1234567890' } }, shown_commit_refs)
+    end)
+
+    it('should show every marked commit together', function()
+      local view = CommitPickerView()
+      view:create(make_data({ repo = mock_repo }))
+
+      view._destroyed = false
+      mounted_props.on_select_many({ 'abc1234', 'def5678' })
+
+      eq({ repo = mock_repo, refs = { 'abc1234', 'def5678' } }, shown_commit_refs)
     end)
 
     it('should handle nil value gracefully', function()
@@ -389,7 +376,7 @@ describe('CommitPickerView:', function()
       view._destroyed = false
       view:_on_select(nil)
 
-      assert.is_nil(display_service_show_diff_data)
+      assert.is_nil(shown_commit_refs)
     end)
   end)
 

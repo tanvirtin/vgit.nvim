@@ -338,6 +338,75 @@ describe('SearchComponent:', function()
     end)
   end)
 
+  describe('marking', function()
+    local items = {
+      { label = 'one', value = 'a' },
+      { label = 'two', value = 'b' },
+      { label = 'three', value = 'c' },
+    }
+
+    local function make(selected)
+      local sc = SearchComponent({
+        items = items,
+        on_select = function(value)
+          selected.one = value
+        end,
+        on_select_many = function(values)
+          selected.many = values
+        end,
+      })
+      sc.state.filtered_items = items
+      sc.state.selected_index = 1
+      sc.state.query = ''
+      sc.props.on_search_async = function() end
+      return sc
+    end
+
+    it('should toggle the current item and move down', function()
+      local sc = make({})
+
+      sc:toggle_mark()
+
+      assert.is_true(sc:is_marked(items[1]))
+      eq(2, sc.state.selected_index)
+    end)
+
+    it('should unmark an item toggled twice', function()
+      local sc = make({})
+
+      sc:toggle_mark()
+      sc.state.selected_index = 1
+      sc:toggle_mark()
+
+      eq({}, sc:get_marked_values())
+    end)
+
+    it('should select every marked item in list order', function()
+      local selected = {}
+      local sc = make(selected)
+
+      sc.state.selected_index = 3
+      sc:toggle_mark()
+      sc.state.selected_index = 1
+      sc:toggle_mark()
+      sc:select()
+
+      eq({ 'a', 'c' }, selected.many)
+      assert.is_nil(selected.one)
+    end)
+
+    it('should select the current item when nothing is marked', function()
+      local selected = {}
+      local sc = make(selected)
+
+      sc.state.selected_index = 2
+      sc:select()
+
+      eq('b', selected.one)
+      assert.is_nil(selected.many)
+    end)
+  end)
+
   describe('select', function()
     local function typed_input(text)
       return {

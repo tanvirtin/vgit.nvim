@@ -39,6 +39,7 @@ function SearchComponent:constructor(props)
   instance._loading = false
   instance._exhausted = false
   instance._filter = SearchFilter()
+  instance._marked = {}
 
   return instance
 end
@@ -303,9 +304,40 @@ function SearchComponent:select()
   local item = items[self.state.selected_index]
   if not item then return end
 
-  local value = item.value ~= nil and item.value or item
+  local marked = self:get_marked_values()
+  if #marked > 0 and self.props.on_select_many then
+    self.props.on_select_many(marked)
+    return
+  end
 
-  if self.props.on_select then self.props.on_select(value) end
+  if self.props.on_select then self.props.on_select(self:_get_item_value(item)) end
+end
+
+function SearchComponent:_get_item_value(item)
+  if item.value ~= nil then return item.value end
+  return item
+end
+
+function SearchComponent:is_marked(item)
+  return self._marked[self:_get_item_value(item)] == true
+end
+
+function SearchComponent:toggle_mark()
+  local item = self:get_selected_item()
+  if not item then return end
+
+  local value = self:_get_item_value(item)
+  self._marked[value] = not self._marked[value] or nil
+  self:move('down')
+  self:render()
+end
+
+function SearchComponent:get_marked_values()
+  local values = {}
+  for _, item in ipairs(self.props.items or {}) do
+    if self:is_marked(item) then values[#values + 1] = self:_get_item_value(item) end
+  end
+  return values
 end
 
 function SearchComponent:close()
@@ -373,6 +405,12 @@ function SearchComponent:_setup_keymaps()
     self:select()
   end, 'Select item')
 
+  if self.props.on_select_many then
+    input_element:set_keymap('i', '<Tab>', function()
+      self:toggle_mark()
+    end, 'Mark item')
+  end
+
   input_element:set_keymap('i', '<Esc>', function()
     self:close()
   end, 'Close')
@@ -405,10 +443,16 @@ function SearchComponent:render()
   local lines = {}
   local description_hls = {}
   local icon_hls = {}
+  local mark = self.props.mark or '+'
 
   for i = 1, visible_count do
     local item = items[i]
     local line = padding
+
+    if self:is_marked(item) then
+      line = mark
+      icon_hls[#icon_hls + 1] = { row = i - 1, col_from = 0, col_to = #mark, hl = 'GitSignsAdd' }
+    end
 
     if item.icon then
       local icon_start = #line

@@ -3,9 +3,7 @@ local lazy = require('vgit.core.lazy')
 local View = lazy('vgit.ui.View')
 local event = lazy('vgit.core.event')
 local console = lazy('vgit.core.console')
-local scene_setting = lazy('vgit.settings.scene')
 local display_service = lazy('vgit.ui.display_service')
-local GitCommit = lazy('vgit.git.GitCommit')
 local SearchComponent = lazy('vgit.ui.components.SearchComponent')
 
 local CommitPickerView = View:extend()
@@ -71,7 +69,10 @@ function CommitPickerView:create(data)
     placeholder = 'No commits found',
     on_search_async = debounced_search,
     on_select = function(value)
-      self:_on_select(value)
+      self:_on_select({ value })
+    end,
+    on_select_many = function(values)
+      self:_on_select(values)
     end,
     on_load_more = function()
       return self:_on_load_more()
@@ -136,66 +137,15 @@ function CommitPickerView:_on_search(query)
   end)()
 end
 
-CommitPickerView._on_select = event.async(function(self, value)
+CommitPickerView._on_select = event.async(function(self, refs)
+  local repo = self._repo
   self:destroy()
 
-  if not value then return end
+  if not refs or #refs == 0 then return end
 
   event.await()
 
-  local repo = self._repo
-  local tree = repo:tree(value)
-
-  local commit, commit_err = tree:commit()
-  if commit_err then
-    console.error('Failed to get commit info: ' .. tostring(commit_err))
-    return
-  end
-
-  local files, files_err = tree:files()
-  if files_err then
-    console.error('Failed to get commit files: ' .. tostring(files_err))
-    return
-  end
-
-  if not files or #files == 0 then
-    console.info('No files changed in commit ' .. value)
-    return
-  end
-
-  local layout_type = scene_setting:get('diff_preference') or 'unified'
-
-  local parent_hash = commit.parent_hash or ''
-  local from_ref = parent_hash ~= '' and parent_hash or GitCommit.EMPTY_TREE_HASH
-  local to_ref = commit.commit_hash or commit.hash
-
-  local entries = {}
-  for _, file in ipairs(files) do
-    entries[#entries + 1] = { status = file, range = { from = from_ref, to = to_ref } }
-  end
-
-  local commit_info = {
-    hash = commit.commit_hash or commit.hash,
-    author = commit.author,
-    author_mail = commit.author_mail,
-    author_time = commit.author_time,
-    message = commit.message,
-  }
-
-  local data = {
-    type = 'files',
-    repo = repo,
-    entries = {
-      {
-        title = string.format('Commit: %s', (commit_info.hash or ''):sub(1, 7)),
-        entries = entries,
-      },
-    },
-    layout_type = layout_type,
-    commit_info = commit_info,
-  }
-
-  display_service.show_diff(data)
+  display_service.show_commit_refs(repo, refs)
 end)
 
 function CommitPickerView:_on_load_more()

@@ -265,10 +265,19 @@ end
 
 function ProjectDiffView:_collect_pending(data)
   local pending = { index = 1 }
-
-  for _, section in ipairs(data.entries or {}) do
+  local sections = vim.tbl_filter(function(section)
     for _, file_entry in ipairs(section.entries or {}) do
-      if file_entry.range and file_entry.status then pending[#pending + 1] = file_entry end
+      if file_entry.range and file_entry.status then return true end
+    end
+    return false
+  end, data.entries or {})
+  local is_labelled = #sections > 1
+
+  for _, section in ipairs(sections) do
+    for _, file_entry in ipairs(section.entries) do
+      if file_entry.range and file_entry.status then
+        pending[#pending + 1] = is_labelled and vim.tbl_extend('force', file_entry, { label = section.title }) or file_entry
+      end
     end
   end
 
@@ -300,7 +309,9 @@ function ProjectDiffView:_load_batch(pending, size)
 
   local entries = {}
   for _, file_diff in ipairs(file_diffs) do
-    entries[#entries + 1] = to_diff_file_entry(file_diff)
+    local entry = to_diff_file_entry(file_diff)
+    if entry and first.label then entry.filename = first.label .. ': ' .. entry.filename end
+    entries[#entries + 1] = entry
   end
   return self:_attach_repo(entries, pending.repo)
 end

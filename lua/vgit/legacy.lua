@@ -84,8 +84,19 @@ legacy.COMMANDS = {
   project_commit_preview = function()
     return { 'commit' }
   end,
-  project_commits_preview = function(commit)
-    return { 'show', commit }
+  project_commits_preview = function(...)
+    local args = { 'show' }
+    local files = {}
+    for _, arg in ipairs({ ... }) do
+      local filename = arg:match('^%-%-filename=(.+)$')
+      if filename then
+        files[#files + 1] = filename
+      elseif not arg:match('^%-') then
+        args[#args + 1] = arg
+      end
+    end
+    if #files > 0 then vim.list_extend(args, { '--', unpack(files) }) end
+    return args
   end,
   toggle_tracing = function()
     return { 'debug', console.debug.is_enabled() and 'off' or 'on' }

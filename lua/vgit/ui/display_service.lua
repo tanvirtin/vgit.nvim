@@ -3,6 +3,7 @@ local lazy = require('vgit.core.lazy')
 local fs = lazy('vgit.core.fs')
 local event = lazy('vgit.core.event')
 local console = lazy('vgit.core.console')
+local GitCommit = lazy('vgit.git.GitCommit')
 local scene_setting = lazy('vgit.settings.scene')
 local HunkLensView = lazy('vgit.features.lenses.HunkLensView')
 local BlameLensView = lazy('vgit.features.lenses.BlameLensView')
@@ -159,6 +160,79 @@ display_service.show_blame_view_for_file = event.async(function(filename, repo)
     blames = blames,
     lines = lines,
   })
+end)
+
+function display_service.build_commit_section(commit)
+  local from_ref = commit.parent_hash or GitCommit.EMPTY_TREE_HASH
+  local to_ref = commit.commit_hash
+
+  local entries = {}
+  for _, file in ipairs(commit.files or {}) do
+    entries[#entries + 1] = { status = file, range = { from = from_ref, to = to_ref } }
+  end
+
+  return {
+    title = string.format('%s %s', commit:short_hash() or '', commit.summary or ''),
+    entries = entries,
+  }
+end
+
+display_service.show_commits = event.async(function(repo, commits)
+  local sections = {}
+  for _, commit in ipairs(commits) do
+    local section = display_service.build_commit_section(commit)
+    if #section.entries > 0 then sections[#sections + 1] = section end
+  end
+
+  if #sections == 0 then
+    console.info('No files changed')
+    return
+  end
+
+  display_service.show_diff({
+    type = 'files',
+    repo = repo,
+    entries = sections,
+    layout_type = scene_setting:get('diff_preference') or 'unified',
+  })
+end)
+
+function display_service.load_commits(repo, refs, filenames)
+  local wanted = nil
+  if filenames and #filenames > 0 then
+    wanted = {}
+    for _, filename in ipairs(filenames) do
+      wanted[filename] = true
+    end
+  end
+
+  local commits = {}
+  for _, ref in ipairs(refs) do
+    local tree = repo:tree(ref)
+
+    local commit, commit_err = tree:commit()
+    if commit_err then return nil, 'Failed to get commit info: ' .. (commit_err[1] or tostring(commit_err)) end
+
+    local files, files_err = tree:files()
+    if files_err then return nil, 'Failed to get commit files: ' .. (files_err[1] or tostring(files_err)) end
+
+    commit.files = vim.tbl_filter(function(file)
+      return not wanted or wanted[file.filename] or (file.old_filename and wanted[file.old_filename])
+    end, files or {})
+    commits[#commits + 1] = commit
+  end
+
+  return commits, nil
+end
+
+display_service.show_commit_refs = event.async(function(repo, refs, filenames)
+  local commits, err = display_service.load_commits(repo, refs, filenames)
+  if err then
+    console.error(err)
+    return
+  end
+
+  display_service.show_commits(repo, commits)
 end)
 
 function display_service.toggle_diff_preference()

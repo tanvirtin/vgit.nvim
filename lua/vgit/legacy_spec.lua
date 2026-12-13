@@ -142,6 +142,12 @@ describe('legacy:', function()
       }, routed)
     end)
 
+    it('should show every v1 commit and focus the --filename file', function()
+      legacy.build_commands().project_commits_preview('--filename=/repo/a.lua', 'abc1234', 'def5678')
+
+      eq({ { 'show', 'abc1234', 'def5678', '--', '/repo/a.lua' } }, routed)
+    end)
+
     it('should name the replacement command in the deprecation', function()
       legacy.build_commands().buffer_blame_preview()
 
