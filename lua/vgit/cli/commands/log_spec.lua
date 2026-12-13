@@ -235,24 +235,35 @@ describe('log_command:', function()
     assert.is_nil(history_opts.path)
   end)
 
-  it('should show the history of a file relative to its repository', function()
-    local history_opts, resolved_path = nil, nil
+  it('should show the history of a file as one section per commit', function()
+    local history_opts, resolved_path, shown = nil, nil, nil
+    local file_commits = { { hash = 'abc123', files = {} } }
+    local file_repo
+
+    file_repo = make_mock_repo({
+      history = function(_, opts)
+        history_opts = opts
+        return {
+          commits = function()
+            return file_commits, nil
+          end,
+        }
+      end,
+    })
 
     setup_defaults({
       repository = {
         for_path = function(path)
           resolved_path = path
-          return make_mock_repo({
-            history = function(_, opts)
-              history_opts = opts
-              return {
-                commits = function()
-                  return { { hash = 'abc123' } }, nil
-                end,
-              }
-            end,
-          }),
-            nil
+          return file_repo, nil
+        end,
+      },
+      display_service = {
+        show_log = function()
+          error('a file history must not open the commit picker')
+        end,
+        show_commits = function(repo, commits)
+          shown = { repo = repo, commits = commits }
         end,
       },
     })
@@ -260,8 +271,9 @@ describe('log_command:', function()
     load_cmd().execute({ '/tmp/test-repo/lua/file.lua' })
 
     eq('/tmp/test-repo/lua/file.lua', resolved_path)
-    eq('lua/file.lua', history_opts.path)
-    eq(100, history_opts.count)
+    eq({ count = 100, path = 'lua/file.lua', name_status = true }, history_opts)
+    eq(file_repo, shown.repo)
+    eq(file_commits, shown.commits)
   end)
 
   it('should report unsupported options without loading history', function()

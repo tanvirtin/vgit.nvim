@@ -70,6 +70,7 @@ log_command.execute = event.async(function(args)
   local history = repo:history({
     count = 100,
     path = file and normalize_file_path(file, repo:get_path()) or nil,
+    name_status = file ~= nil,
   })
 
   local commits, commits_err = history:commits()
@@ -84,6 +85,11 @@ log_command.execute = event.async(function(args)
 
   if not commits or #commits == 0 then
     console.info('No commits found')
+    return
+  end
+
+  if file then
+    display_service.show_commits(repo, commits)
     return
   end
 
