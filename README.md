@@ -10,7 +10,7 @@
   </table>
   
   [![Lua](https://img.shields.io/badge/Lua-blue.svg?style=for-the-badge&logo=lua)](http://www.lua.org)
-  [![Neovim](https://img.shields.io/badge/Neovim%200.8+-green.svg?style=for-the-badge&logo=neovim)](https://neovim.io)
+  [![Neovim](https://img.shields.io/badge/Neovim%200.13+-green.svg?style=for-the-badge&logo=neovim)](https://neovim.io)
   
   <a href="https://github.com/tanvirtin/vgit.nvim/actions?query=workflow%3ACI">
       <img src="https://github.com/tanvirtin/vgit.nvim/workflows/CI/badge.svg?branch=main" alt="CI" />
@@ -26,47 +26,47 @@
   VGit's feature views are designed to be lightning-fast. Whether you're diving into a file's history, comparing changes, or managing stashes.
 </p>
 
-### Project Diff Preview
+### Status — `:VGit status`
 ---
 
-Explore all changes in your project at a glance. The diff preview displays modified files and highlights the changes for better project-wide management.
+Every staged, unstaged and untracked change in the workspace, grouped by repository. Stage, unstage, reset and commit whole files or single hunks without leaving the view. `:VGit diff` shows the same changes read-only, and accepts refs (`:VGit diff main..HEAD`).
 
-![Project Diff Preview](https://github.com/user-attachments/assets/68d7e6bf-06da-4279-95b7-5baea5303c1f)
+![Status](https://github.com/user-attachments/assets/68d7e6bf-06da-4279-95b7-5baea5303c1f)
 
-### Project Logs Preview
+### Log — `:VGit log`
 ---
 
-View and filter the logs of your current branch in an intuitive interface. Select logs and open detailed commit previews effortlessly.
+Search the history of the current branch and open any commit. `:VGit show <commit>` opens a commit directly.
 
-![Project Logs Preview](https://github.com/user-attachments/assets/187ec555-47c4-4c43-b52f-aa5cd9f7b04c)
+![Log](https://github.com/user-attachments/assets/187ec555-47c4-4c43-b52f-aa5cd9f7b04c)
 
-### Project Stash Preview
+### Stash — `:VGit stash`
 ---
 
-Easily manage and preview all your stashed changes in one place. Keep your work organized and accessible.
+Preview, apply, pop and drop your stashes in one place.
 
-![Project Stash Preview](https://github.com/user-attachments/assets/b67b8594-c137-4497-915c-0c64595d8167)
+![Stash](https://github.com/user-attachments/assets/b67b8594-c137-4497-915c-0c64595d8167)
 
-### Buffer Diff Preview
+### File Diff — `:VGit diff --buffer`
 ---
 
-Visually compare your current buffer with its version in the Git index. If focused on a hunk, this preview zooms into the relevant changes for a streamlined review experience.
+Compare the current buffer with its version in the Git index, opened at the hunk under the cursor. `:VGit hunk` shows just that hunk in a lens under the cursor line.
 
-![Buffer Diff Preview](https://github.com/user-attachments/assets/103122f1-4748-417c-9318-f1934da0186c)
+![File Diff](https://github.com/user-attachments/assets/103122f1-4748-417c-9318-f1934da0186c)
 
-### Buffer Blame Preview
+### Blame — `:VGit blame`
 ---
 
-Gain instant insight into the author and commit history of any line in your buffer. This feature enables seamless tracing of code changes.
+The author and commit of the line under the cursor. `:VGit blame --screen` opens the whole file's blame, where you can step back through parent commits.
 
-![Buffer Blame Preview](https://github.com/user-attachments/assets/990110ac-4ca8-416e-a600-49f903bd93af)
+![Blame](https://github.com/user-attachments/assets/990110ac-4ca8-416e-a600-49f903bd93af)
 
-### Buffer History Preview
+### File History — `:VGit log --buffer`
 ---
 
-Dive into the history of your file with a detailed view of all its Git iterations. See how the file has evolved through various commits.
+Every commit that touched the current file.
 
-![Buffer History Preview](https://github.com/user-attachments/assets/0c4ddc13-2245-4a49-aa5f-6150f8a2fad1)
+![File History](https://github.com/user-attachments/assets/0c4ddc13-2245-4a49-aa5f-6150f8a2fad1)
 
 ### Conflict Management
 
@@ -84,6 +84,10 @@ Enable live blame annotations directly in your editor to see the author and comm
 
 **Requirements**
 ---
+
+> [!IMPORTANT]
+> Upgrading from v1? See [Upgrading from v1](#upgrading-from-v1). v1 configurations keep working.
+
 - Neovim `0.13+` (VGit uses `vim.async`)
 - Git `2.18.0+`
 - Supported Operating Systems:
@@ -145,16 +149,17 @@ require('vgit').setup({
       key = '<C-j>',
       handler = 'hunk_down',
       desc = 'Go down in the direction of the hunk',
-    }
+    },
     ['n <leader>gs'] = function() require('vgit').buffer_hunk_stage() end,
     ['n <leader>gr'] = function() require('vgit').buffer_hunk_reset() end,
-    ['n <leader>gp'] = function() require('vgit').buffer_hunk_preview() end,
-    ['n <leader>gb'] = 'buffer_blame_preview',
-    ['n <leader>gf'] = function() require('vgit').buffer_diff_preview() end,
-    ['n <leader>gh'] = function() require('vgit').buffer_history_preview() end,
     ['n <leader>gu'] = function() require('vgit').buffer_reset() end,
-    ['n <leader>gd'] = function() require('vgit').project_diff_preview() end,
     ['n <leader>gx'] = function() require('vgit').toggle_diff_preference() end,
+    ['n <leader>gp'] = function() vim.cmd('VGit hunk') end,
+    ['n <leader>gb'] = function() vim.cmd('VGit blame') end,
+    ['n <leader>gf'] = function() vim.cmd('VGit diff --buffer') end,
+    ['n <leader>gh'] = function() vim.cmd('VGit log --buffer') end,
+    ['n <leader>gd'] = function() vim.cmd('VGit status') end,
+    ['n <leader>gl'] = function() vim.cmd('VGit log') end,
   },
   settings = {
     libgit2 = {
@@ -221,106 +226,87 @@ require('vgit').setup({
     },
     live_blame = {
       enabled = true,
+      debounce_ms = 200,
       format = function(blame, git_config)
-        local config_author = git_config['user.name']
         local author = blame.author
-        if config_author == author then
-          author = 'You'
-        end
-        local time = os.difftime(os.time(), blame.author_time)
-          / (60 * 60 * 24 * 30 * 12)
-        local time_divisions = {
-          { 1, 'years' },
-          { 12, 'months' },
-          { 30, 'days' },
-          { 24, 'hours' },
-          { 60, 'minutes' },
-          { 60, 'seconds' },
-        }
-        local counter = 1
-        local time_division = time_divisions[counter]
-        local time_boundary = time_division[1]
-        local time_postfix = time_division[2]
-        while time < 1 and counter ~= #time_divisions do
-          time_division = time_divisions[counter]
-          time_boundary = time_division[1]
-          time_postfix = time_division[2]
-          time = time * time_boundary
-          counter = counter + 1
-        end
-        local commit_message = blame.commit_message
-        if not blame.committed then
-          author = 'You'
-          commit_message = 'Uncommitted changes'
-          return string.format(' %s • %s', author, commit_message)
-        end
-        local max_commit_message_length = 255
-        if #commit_message > max_commit_message_length then
-          commit_message = commit_message:sub(1, max_commit_message_length) .. '...'
-        end
-        return string.format(
-          ' %s, %s • %s',
-          author,
-          string.format(
-            '%s %s ago',
-            time >= 0 and math.floor(time + 0.5) or math.ceil(time - 0.5),
-            time_postfix
-          ),
-          commit_message
-        )
+        if git_config['user.name'] == author then author = 'You' end
+        if not blame.committed then return ' You • Uncommitted changes' end
+        return string.format(' %s, %s • %s', author, blame:age().display, blame.commit_message)
       end,
     },
     live_gutter = {
       enabled = true,
+      debounce_ms = 200,
       edge_navigation = true, -- This allows users to navigate within a hunk
+    },
+    git = {
+      cmd = 'git',
+      algorithm = 'myers', -- passed to git diff --diff-algorithm
     },
     scene = {
       diff_preference = 'unified', -- unified or split
       keymaps = {
-        quit = 'q'
+        quit = '<esc>'
       }
     },
-    diff_preview = {
+    hunks = {
       keymaps = {
+        down = '<C-j>',
+        up = '<C-k>',
+      },
+    },
+    file_diff_view = { -- :VGit diff --buffer
+      keymaps = {
+        stage = 's',
+        unstage = 'u',
         reset = 'r',
-        buffer_stage = 'S',
-        buffer_unstage = 'U',
-        buffer_hunk_stage = 's',
-        buffer_hunk_unstage = 'u',
+        stage_hunk = '<leader>s',
+        unstage_hunk = '<leader>u',
         toggle_view = 't',
       },
     },
-    project_diff_preview = {
+    status_diff_view = { -- :VGit status
       keymaps = {
-        commit = 'C',
-        buffer_stage = 's',
-        buffer_unstage = 'u',
-        buffer_hunk_stage = 'gs',
-        buffer_hunk_unstage = 'gu',
-        buffer_reset = 'r',
+        stage = 's',
+        unstage = 'u',
+        reset = 'r',
+        stage_hunk = '<leader>s',
+        unstage_hunk = '<leader>u',
+        reset_hunk = '<leader>r',
         stage_all = 'S',
         unstage_all = 'U',
-        reset_all = 'R',
+        reset_all = '<leader>R',
+        commit = 'C',
+        commit_confirm = '<C-s>',
+        commit_cancel = 'q',
+        toggle_view = 't',
+        stash = 'n',
       },
     },
-    project_stash_preview = {
+    project_diff_view = { -- :VGit diff
       keymaps = {
-        add = 'A',
+        jump = '<cr>',
+        toggle_diff_preference = 'x',
+        blame = 'b',
+      },
+    },
+    stash_view = { -- :VGit stash
+      keymaps = {
+        add = 'n',
         apply = 'a',
         pop = 'p',
         drop = 'd',
-        clear = 'C'
+        clear = 'D',
       },
     },
-    project_logs_preview = {
+    blame_view = { -- :VGit blame --screen
       keymaps = {
-        previous = '-',
-        next = '=',
-      },
-    },
-    project_commit_preview = {
-      keymaps = {
-        save = 'S',
+        enter = '<CR>',
+        back = '<BS>',
+        diff = 'd',
+        project_diff = 'D',
+        down = '<C-j>',
+        up = '<C-k>',
       },
     },
     signs = {
@@ -518,36 +504,97 @@ Example, showing `+added ~changed -removed` in git buffers and nothing elsewhere
 set statusline+=%{exists('b:vgit_status')?printf('+%d\ ~%d\ -%d',b:vgit_status.added,b:vgit_status.changed,b:vgit_status.removed):''}
 ```
 
-**API**
----
+## Commands
 
 <img width="350" alt="VGit Commands" src="https://github.com/user-attachments/assets/f9718464-079b-42ea-a04f-084d8de1df18" />
 <br />
 
+| Command | Description |
+|---------|-------------|
+| `:VGit status` | Staged, unstaged and untracked changes. Stage, unstage, reset, commit and stash from one view. |
+| `:VGit diff [--staged] [--buffer] [<ref>[..<ref>]] [-- <files>]` | Changes of the workspace, of a file, or between refs. With `--buffer`, the current file opened at the hunk under the cursor. |
+| `:VGit hunk` | The hunk under the cursor, in a lens below the cursor line. |
+| `:VGit blame [--screen] [<file>] [<line>]` | Blame of the line under the cursor; `--screen` opens the whole file's blame. |
+| `:VGit log [--buffer \| <file>]` | Searchable history of the current branch, or of one file. |
+| `:VGit show [<commit>]` | The changes of a commit (default `HEAD`). |
+| `:VGit commit` | Write a commit message for the staged changes. |
+| `:VGit stash [add \| apply [n] \| pop [n] \| drop [n] \| clear]` | Opens the stash view, or runs the stash action directly. |
+| `:VGit branch` | Branches of the repository. |
+| `:VGit worktree [add <path> [<branch>] \| remove <path> \| switch <path>]` | Worktrees of the repository. |
+| `:VGit debug on \| off \| status \| open` | Debug logging. |
+
+## Functions
+
+Every function is also a `:VGit` subcommand, and can be named as a string in `keymaps`.
+
 | Function Name | Description |
 |---------------|-------------|
-| `help` | Vim documentation |
+| `help` | Help for the open view, or `:help vgit`. |
 | `setup` | Sets VGit up for you. This plugin cannot be used before this function has been called. |
-| `hunk_up` | Moves the cursor to the hunk above the current cursor position. |
-| `hunk_down` | Moves the cursor to the hunk below the current cursor position. |
-| `buffer_hunk_preview` | Opens a diff preview showing the diff of the current buffer in comparison to that found in index. This preview will open up in a smaller window relative to where your cursor is. |
-| `buffer_diff_preview` | Opens a diff preview showing the diff of the current buffer in comparison to that found in index. If the command is called while being on a hunk, the window will open focused on the diff of that hunk. |
-| `buffer_history_preview` | Opens a diff preview along with a table of logs, enabling users to see different iterations of the file through it's lifecycle in git. |
-| `buffer_blame_preview` | Opens a preview detailing the blame of the line that based on the cursor position within the buffer. |
-| `buffer_hunk_stage` | Stages a hunk, if a cursor is on the hunk. |
-| `buffer_hunk_reset` | Removes all changes made in the buffer on the hunk the cursor is currently on to what exists in HEAD. |
-| `buffer_stage` | Stages all changes in the current buffer. |
-| `buffer_unstage` | Unstages all changes in the current buffer. |
-| `buffer_reset` | Removes all current changes in the buffer and resets it to the version in HEAD. |
-| `buffer_conflict_accept_both` | Acceps both changes from the conflict under cursor. |
-| `buffer_conflict_accept_current` | Accepts the current changes form the conflict under cursor. |
-| `buffer_conflict_accept_incoming` | Accepts the incoming changes form the conclict under cursor. |
-| `project_diff_preview` | Opens a diff preview along with a list of all the files that have been changed, enabling users to see all the files that were changed in the current project |
-| `project_logs_preview` [args] | Opens a preview listing all the logs in the current working branch. Users can filter the list by passing options to this list. Pressing the "tab" key on a list item will keep the item selected. Pressing the "enter" key on the preview will close the preview and open "project_commits_preview" with the selected commits |
-| `project_commit_preview` | Opens a preview through which staged changes can be committed |
-| `project_commits_preview` [args] | Opens a diff preview along with a list of all your commits |
-| `project_stash_preview` | Opens a preview of all your stash changes and provides you with the ability to manage these changes |
-| `toggle_diff_preference` | Used to switch between "split" and "unified" diff. |
+| `hunk_up` / `hunk_down` | Moves the cursor to the previous / next hunk or conflict. |
+| `buffer_hunk_stage` | Stages the hunk under the cursor. |
+| `buffer_hunk_reset` | Resets the hunk under the cursor to what exists in HEAD. |
+| `buffer_stage` / `buffer_unstage` | Stages / unstages all changes in the current buffer. |
+| `buffer_reset` | Resets the buffer to the version in HEAD. |
+| `buffer_conflict_accept_both` | Accepts both changes from the conflict under the cursor. |
+| `buffer_conflict_accept_current` | Accepts the current changes from the conflict under the cursor. |
+| `buffer_conflict_accept_incoming` | Accepts the incoming changes from the conflict under the cursor. |
+| `toggle_diff_preference` | Switches between "split" and "unified" diff. |
 | `toggle_live_gutter` | Enables/disables git gutter signs. |
-| `toggle_live_blame` | Used to switch between "split" and "unified" diff. |
-| `toggle_tracing` | Enables/disables debug logs that are used internally by VGit to make suppressed logs visible. |
+| `toggle_live_blame` | Enables/disables live blame. |
+
+## Upgrading from v1
+
+v1 configurations keep working. Each v1 name below still works and shows a deprecation notice once; they will be removed in v3.
+
+**Requirements.** Neovim `0.13+` (was `0.10+`). `plenary.nvim` is no longer needed. If you have to stay on an older Neovim, pin VGit to a v1 tag.
+
+**Functions.** The preview functions became `:VGit` commands. Keymaps naming them (`'buffer_blame_preview'`, `require('vgit').project_diff_preview()`) still work.
+
+| v1 function | v2 command |
+|-------------|------------|
+| `buffer_hunk_preview` | `:VGit hunk` |
+| `buffer_diff_preview` | `:VGit diff --buffer` |
+| `buffer_blame_preview` | `:VGit blame` |
+| `buffer_history_preview` | `:VGit log --buffer` |
+| `project_diff_preview` | `:VGit status` (stage, unstage, reset, commit) or `:VGit diff` (read-only) |
+| `project_logs_preview` | `:VGit log` |
+| `project_commit_preview` | `:VGit commit` |
+| `project_commits_preview <commit>` | `:VGit show <commit>` |
+| `project_stash_preview` | `:VGit stash` |
+| `toggle_tracing` | `:VGit debug on` / `:VGit debug off` |
+
+**Settings.** v1 settings are moved to their v2 names when `setup()` runs. VGit lists any v1 setting it cannot map, such as `project_logs_preview.keymaps` or `project_diff_preview.keymaps.toggle_focus`.
+
+| v1 setting | v2 setting | Renamed keymaps |
+|------------|------------|-----------------|
+| `diff_preview` | `file_diff_view` | `buffer_stage` → `stage`, `buffer_unstage` → `unstage`, `buffer_hunk_stage` → `stage_hunk`, `buffer_hunk_unstage` → `unstage_hunk` |
+| `project_diff_preview` | `status_diff_view` | `buffer_stage` → `stage`, `buffer_unstage` → `unstage`, `buffer_reset` → `reset`, `buffer_hunk_stage` → `stage_hunk`, `buffer_hunk_unstage` → `unstage_hunk`, `buffer_hunk_reset` → `reset_hunk` |
+| `project_stash_preview` | `stash_view` | unchanged |
+| `project_commit_preview` | `status_diff_view` | `save` → `commit_confirm` |
+| `project_logs_preview` | none | |
+
+**Default keys.** If you never customized these, the defaults changed:
+
+| View | v1 | v2 |
+|------|----|----|
+| File diff | `S` / `U` / `R` file, `s` / `u` / `r` hunk | `s` / `u` / `r` file, `<leader>s` / `<leader>u` hunk |
+| Status | `gs` / `gu` / `gr` hunk, `R` reset all | `<leader>s` / `<leader>u` / `<leader>r` hunk, `<leader>R` reset all |
+| Stash | `A` add, `C` clear | `n` add, `D` clear |
+| Commit | `S` save | `<C-s>` confirm, `q` cancel |
+
+To restore the v1 keys, set them in the v2 settings, for example:
+
+```lua
+require('vgit').setup({
+  settings = {
+    file_diff_view = {
+      keymaps = { stage = 'S', unstage = 'U', reset = 'R', stage_hunk = 's', unstage_hunk = 'u' },
+    },
+    status_diff_view = {
+      keymaps = { stage_hunk = 'gs', unstage_hunk = 'gu', reset_hunk = 'gr', reset_all = 'R' },
+    },
+    stash_view = { keymaps = { add = 'A', clear = 'C' } },
+  },
+})
+```

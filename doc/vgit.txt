@@ -29,121 +29,174 @@ For detailed configuration options, see |vgit-configuration|.
 COMMANDS                                                         *vgit-commands*
 
                                                                       *:VGit*
-:VGit {subcommand} {arguments}                                
-        Execute VGit commands. Tab completion shows available |vgit-functions|.
-        Equivalent to `:lua require('vgit').{subcommand}([arguments])`
+:VGit {subcommand} {arguments}
+        Run a VGit command or function. Tab completion lists them.
+
+                                                               *:VGit-status*
+:VGit status
+        Staged, unstaged and untracked changes of the workspace. Stage,
+        unstage, reset, commit and stash files or hunks. Keys are set in
+        `settings.status_diff_view`.
+
+                                                                 *:VGit-diff*
+:VGit diff [--staged] [--buffer] [{ref}[..{ref}]] [-- {files}]
+        Changes of the workspace, of {files}, or between refs. `--buffer`
+        opens the current file at the hunk under the cursor; its keys are set
+        in `settings.file_diff_view`, the project diff's in
+        `settings.project_diff_view`.
+
+                                                                 *:VGit-hunk*
+:VGit hunk
+        The hunk under the cursor, in a lens below the cursor line.
+
+                                                                *:VGit-blame*
+:VGit blame [--screen] [{file}] [{line}]
+        Blame of the line under the cursor. `--screen` opens the blame of the
+        whole file; keys are set in `settings.blame_view`.
+
+                                                                  *:VGit-log*
+:VGit log [--buffer | {file}]
+        Searchable history of the current branch, or of one file. `%` is the
+        same as `--buffer`.
+
+                                                                 *:VGit-show*
+:VGit show [{commit}]
+        The changes of {commit}, `HEAD` by default.
+
+                                                               *:VGit-commit*
+:VGit commit
+        Write a commit message for the staged changes. Confirm and cancel
+        keys are `commit_confirm` and `commit_cancel` in
+        `settings.status_diff_view`.
+
+                                                                *:VGit-stash*
+:VGit stash [add | apply [{n}] | pop [{n}] | drop [{n}] | clear]
+        Opens the stash view, or runs the stash action directly. Keys are set
+        in `settings.stash_view`.
+
+                                                               *:VGit-branch*
+:VGit branch
+        Branches of the repository.
+
+                                                             *:VGit-worktree*
+:VGit worktree [add {path} [{branch}] | remove {path} | switch {path}]
+        Worktrees of the repository.
+
+                                                                *:VGit-debug*
+:VGit debug on | off | status | open
+        Debug logging.
 
 ==============================================================================
 FUNCTIONS                                                       *vgit-functions*
 
+Every function is a `:VGit` subcommand and can be named as a string in
+`keymaps`, e.g. `['n <leader>gs'] = 'buffer_hunk_stage'`.
+
 Core Functions~
                                                                    *vgit.setup()*
-setup({config})                                                
+setup({config})
         Initialize VGit with optional configuration table.
         Must be called before using any other functionality.
 
                                                                     *vgit.help()*
-help()                                                
-        Opens vim documentation for the plugin.
+help()
+        Help for the open view, or this documentation.
 
 Buffer Operations~
-                                                     *vgit.buffer_diff_preview()*
-buffer_diff_preview()                              
-        Show diff preview of current buffer compared to index.
-        When cursor is on a hunk, focuses on that specific change.
-
-                                                      *vgit.buffer_hunk_preview()*
-buffer_hunk_preview()                             
-        Display focused diff preview near cursor position.
-
-                                                     *vgit.buffer_blame_preview()*
-buffer_blame_preview()                          
-        Show blame information for current line.
-        Press <Enter> to view commit details in |vgit.project_commits_preview()|
-
-                                                   *vgit.buffer_history_preview()*
-buffer_history_preview()                      
-        Display file history with interactive diff viewing.
-
                                                         *vgit.buffer_hunk_reset()*
-buffer_hunk_reset({target}, {opts})                 
+buffer_hunk_reset()
         Reset hunk under cursor to HEAD version.
 
                                                         *vgit.buffer_hunk_stage()*
-buffer_hunk_stage()                 
+buffer_hunk_stage()
         Stages the current hunk under cursor.
 
                                                              *vgit.buffer_stage()*
-buffer_stage()                                       
+buffer_stage()
         Stage all changes in current buffer.
 
                                                            *vgit.buffer_unstage()*
-buffer_unstage()                                     
+buffer_unstage()
         Unstage all changes in current buffer.
+
                                                              *vgit.buffer_reset()*
-buffer_reset()                                       
+buffer_reset()
         Reset buffer to HEAD version, discarding changes.
 
                                               *vgit.buffer_conflict_accept_both()*
 buffer_conflict_accept_both()
-        Acceps both changes from the conflict under cursor.
+        Accepts both changes from the conflict under cursor.
 
                                            *vgit.buffer_conflict_accept_current()*
-buffer_conflict_accept_current()                         
-        Accepts the current changes form the conflict under cursor.
+buffer_conflict_accept_current()
+        Accepts the current changes from the conflict under cursor.
 
                                           *vgit.buffer_conflict_accept_incoming()*
-buffer_conflict_accept_incoming()                                       
-        Accepts the incoming changes form the conclict under cursor.
-
-Project-wide Operations~
-                                                     *vgit.project_diff_preview()*
-project_diff_preview()                             
-        Show project-wide diff with staged/unstaged files list.
-        Supports configurable keymaps for various operations.
-
-                                                     *vgit.project_logs_preview()*
-project_logs_preview([options...])                
-        Display branch commit logs with filtering support.
-        Use <Tab> to select, <Enter> to view commits.
-
-                                                   *vgit.project_commit_preview()*
-project_commit_preview()                       
-        Interactive commit interface for staged changes.
-
-                                                  *vgit.project_commits_preview()*
-project_commits_preview([commit1, commit2, ...])
-        Show commit details with optional filtering.
-        Use <Tab> to select, <Enter> to view details.
-
-                                                    *vgit.project_stash_preview()*
-project_stash_preview()                       
-        List and manage stashed changes.
+buffer_conflict_accept_incoming()
+        Accepts the incoming changes from the conflict under cursor.
 
 Navigation and Toggles~
                                                                   *vgit.hunk_up()*
-hunk_up()                                         
+hunk_up()
         Move cursor to previous hunk.
 
                                                                 *vgit.hunk_down()*
-hunk_down()                                       
+hunk_down()
         Move cursor to next hunk.
 
                                                    *vgit.toggle_diff_preference()*
-toggle_diff_preference()                         
+toggle_diff_preference()
         Switch between split and unified diff views.
 
                                                        *vgit.toggle_live_gutter()*
-toggle_live_gutter()                             
+toggle_live_gutter()
         Toggle git gutter signs visibility.
 
                                                         *vgit.toggle_live_blame()*
-toggle_live_blame()                              
+toggle_live_blame()
         Toggle inline blame information.
 
-                                                           *vgit.toggle_tracing()*
-toggle_tracing()                                 
-        Toggle debug logging visibility.
+==============================================================================
+UPGRADING FROM V1                                               *vgit-upgrading*
+
+v1 configurations keep working. Each v1 name below still works and shows a
+deprecation notice once; they will be removed in v3.
+
+Requirements: Neovim 0.13+ (was 0.10+). plenary.nvim is no longer needed.
+
+v1 function                 v2 command ~
+buffer_hunk_preview         |:VGit-hunk|
+buffer_diff_preview         `:VGit diff --buffer`
+buffer_blame_preview        |:VGit-blame|
+buffer_history_preview      `:VGit log --buffer`
+project_diff_preview        |:VGit-status| or |:VGit-diff|
+project_logs_preview        |:VGit-log|
+project_commit_preview      |:VGit-commit|
+project_commits_preview     |:VGit-show|
+project_stash_preview       |:VGit-stash|
+toggle_tracing              |:VGit-debug|
+
+v1 setting                  v2 setting ~
+diff_preview                file_diff_view
+project_diff_preview        status_diff_view
+project_stash_preview       stash_view
+project_commit_preview      status_diff_view (`save` is `commit_confirm`)
+project_logs_preview        none
+
+Keymaps are renamed with the setting: `buffer_stage` is `stage`,
+`buffer_unstage` is `unstage`, `buffer_reset` is `reset`, and
+`buffer_hunk_{stage,unstage,reset}` are `{stage,unstage,reset}_hunk`. VGit
+lists any v1 setting it cannot map.
+
+Default keys that changed:
+- File diff: `s`/`u`/`r` act on the file (were `S`/`U`/`R`); `<leader>s` and
+  `<leader>u` act on the hunk (were `s`/`u`).
+- Status: hunk keys are `<leader>s`/`<leader>u`/`<leader>r` (were
+  `gs`/`gu`/`gr`); reset all is `<leader>R` (was `R`).
+- Stash: add is `n` (was `A`); clear is `D` (was `C`).
+- Commit: confirm is `<C-s>` (was `S`).
+
+Set the old keys in the v2 settings to keep them.
 
 ==============================================================================
 NAVIGATION                                                     *vgit-navigation*
@@ -206,16 +259,17 @@ Detailed configuration example: >
               key = '<C-j>',
               handler = 'hunk_down',
               desc = 'Go down in the direction of the hunk',
-            }
+            },
             ['n <leader>gs'] = function() require('vgit').buffer_hunk_stage() end,
             ['n <leader>gr'] = function() require('vgit').buffer_hunk_reset() end,
-            ['n <leader>gp'] = function() require('vgit').buffer_hunk_preview() end,
-            ['n <leader>gb'] = 'buffer_blame_preview',
-            ['n <leader>gf'] = function() require('vgit').buffer_diff_preview() end,
-            ['n <leader>gh'] = function() require('vgit').buffer_history_preview() end,
             ['n <leader>gu'] = function() require('vgit').buffer_reset() end,
-            ['n <leader>gd'] = function() require('vgit').project_diff_preview() end,
             ['n <leader>gx'] = function() require('vgit').toggle_diff_preference() end,
+            ['n <leader>gp'] = function() vim.cmd('VGit hunk') end,
+            ['n <leader>gb'] = function() vim.cmd('VGit blame') end,
+            ['n <leader>gf'] = function() vim.cmd('VGit diff --buffer') end,
+            ['n <leader>gh'] = function() vim.cmd('VGit log --buffer') end,
+            ['n <leader>gd'] = function() vim.cmd('VGit status') end,
+            ['n <leader>gl'] = function() vim.cmd('VGit log') end,
           },
           settings = {
             libgit2 = {
@@ -281,106 +335,87 @@ Detailed configuration example: >
             },
             live_blame = {
               enabled = true,
+              debounce_ms = 200,
               format = function(blame, git_config)
-                local config_author = git_config['user.name']
                 local author = blame.author
-                if config_author == author then
-                  author = 'You'
-                end
-                local time = os.difftime(os.time(), blame.author_time)
-                  / (60 * 60 * 24 * 30 * 12)
-                local time_divisions = {
-                  { 1, 'years' },
-                  { 12, 'months' },
-                  { 30, 'days' },
-                  { 24, 'hours' },
-                  { 60, 'minutes' },
-                  { 60, 'seconds' },
-                }
-                local counter = 1
-                local time_division = time_divisions[counter]
-                local time_boundary = time_division[1]
-                local time_postfix = time_division[2]
-                while time < 1 and counter ~= #time_divisions do
-                  time_division = time_divisions[counter]
-                  time_boundary = time_division[1]
-                  time_postfix = time_division[2]
-                  time = time * time_boundary
-                  counter = counter + 1
-                end
-                local commit_message = blame.commit_message
-                if not blame.committed then
-                  author = 'You'
-                  commit_message = 'Uncommitted changes'
-                  return string.format(' %s • %s', author, commit_message)
-                end
-                local max_commit_message_length = 255
-                if #commit_message > max_commit_message_length then
-                  commit_message = commit_message:sub(1, max_commit_message_length) .. '...'
-                end
-                return string.format(
-                  ' %s, %s • %s',
-                  author,
-                  string.format(
-                    '%s %s ago',
-                    time >= 0 and math.floor(time + 0.5) or math.ceil(time - 0.5),
-                    time_postfix
-                  ),
-                  commit_message
-                )
+                if git_config['user.name'] == author then author = 'You' end
+                if not blame.committed then return ' You • Uncommitted changes' end
+                return string.format(' %s, %s • %s', author, blame:age().display, blame.commit_message)
               end,
             },
             live_gutter = {
               enabled = true,
+              debounce_ms = 200,
               edge_navigation = true, -- This allows users to navigate within a hunk
+            },
+            git = {
+              cmd = 'git',
+              algorithm = 'myers', -- passed to git diff --diff-algorithm
             },
             scene = {
               diff_preference = 'unified', -- unified or split
               keymaps = {
-                quit = 'q'
+                quit = '<esc>'
               }
             },
-            diff_preview = {
+            hunks = {
               keymaps = {
+                down = '<C-j>',
+                up = '<C-k>',
+              },
+            },
+            file_diff_view = { -- :VGit diff --buffer
+              keymaps = {
+                stage = 's',
+                unstage = 'u',
                 reset = 'r',
-                buffer_stage = 'S',
-                buffer_unstage = 'U',
-                buffer_hunk_stage = 's',
-                buffer_hunk_unstage = 'u',
+                stage_hunk = '<leader>s',
+                unstage_hunk = '<leader>u',
                 toggle_view = 't',
               },
             },
-            project_diff_preview = {
+            status_diff_view = { -- :VGit status
               keymaps = {
-                commit = 'C',
-                buffer_stage = 's',
-                buffer_unstage = 'u',
-                buffer_hunk_stage = 'gs',
-                buffer_hunk_unstage = 'gu',
-                buffer_reset = 'r',
+                stage = 's',
+                unstage = 'u',
+                reset = 'r',
+                stage_hunk = '<leader>s',
+                unstage_hunk = '<leader>u',
+                reset_hunk = '<leader>r',
                 stage_all = 'S',
                 unstage_all = 'U',
-                reset_all = 'R',
+                reset_all = '<leader>R',
+                commit = 'C',
+                commit_confirm = '<C-s>',
+                commit_cancel = 'q',
+                toggle_view = 't',
+                stash = 'n',
               },
             },
-            project_stash_preview = {
+            project_diff_view = { -- :VGit diff
               keymaps = {
-                add = 'A',
+                jump = '<cr>',
+                toggle_diff_preference = 'x',
+                blame = 'b',
+              },
+            },
+            stash_view = { -- :VGit stash
+              keymaps = {
+                add = 'n',
                 apply = 'a',
                 pop = 'p',
                 drop = 'd',
-                clear = 'C'
+                clear = 'D',
               },
             },
-            project_logs_preview = {
+            blame_view = { -- :VGit blame --screen
               keymaps = {
-                previous = '-',
-                next = '=',
-              },
-            },
-            project_commit_preview = {
-              keymaps = {
-                save = 'S',
+                enter = '<CR>',
+                back = '<BS>',
+                diff = 'd',
+                project_diff = 'D',
+                down = '<C-j>',
+                up = '<C-k>',
               },
             },
             signs = {
