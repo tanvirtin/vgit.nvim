@@ -58,11 +58,7 @@ hunk_command.execute = event.async(function(args)
     return
   end
 
-  local current_lines = fs.read_file(filename)
-  if not current_lines then
-    console.error('Failed to read file')
-    return
-  end
+  local current_lines = buffer:get_lines()
 
   local diff, err = hunk_command.compute_hunk_diff(repo, filename, current_lines, current_layout_type)
   if err then

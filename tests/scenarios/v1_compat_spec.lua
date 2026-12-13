@@ -143,6 +143,19 @@ describe('scenario: v1 feature parity', function()
     },
   })
 
+  scenario.flow('the hunk lens shows an edit that is not saved yet', {
+    files = { ['f.txt'] = base },
+    steps = {
+      { cd = '$repo' },
+      { edit = 'f.txt' },
+      { cursor = { 38, 1 } },
+      { keys = 'ccUNSAVED 38<Esc>' },
+      { cmd = 'VGit hunk' },
+      { await_text = 'line38' },
+    },
+    expect = { screen_has = { 'UNSAVED 38', 'line38' }, screen_hasnt = { 'No hunks' } },
+  })
+
   scenario.flow('the hunk lens resets the hunk under the cursor in the buffer with r', {
     files = { ['f.txt'] = base },
     changes = { ['f.txt'] = edited },
