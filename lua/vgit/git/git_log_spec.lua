@@ -423,4 +423,39 @@ describe('git_log:', function()
       eq(#logs, 3)
     end)
   end)
+
+  describe('list() with name_status', function()
+    it('should attach the files each commit changed', function()
+      test_repo.create_commit(repo, {
+        files = { ['file1.txt'] = { 'changed' }, ['file2.txt'] = { 'new' } },
+        message = 'Second commit',
+      })
+
+      local logs, err = git_log.list(repo, { name_status = true })
+
+      assert.is_nil(err)
+      eq(2, #logs)
+      eq('Second commit', logs[1].message)
+      local changes = {}
+      for _, file in ipairs(logs[1].files) do
+        changes[file.filename] = file.value
+      end
+      eq({ ['file1.txt'] = 'M ', ['file2.txt'] = 'A ' }, changes)
+      eq('file1.txt', logs[2].files[1].filename)
+      eq('A ', logs[2].files[1].value)
+    end)
+
+    it('should follow a file across a rename', function()
+      vim.fn.system({ 'git', '-C', repo, 'mv', 'file1.txt', 'renamed.txt' })
+      vim.fn.system({ 'git', '-C', repo, 'commit', '-q', '-m', 'Rename' })
+
+      local logs, err = git_log.list(repo, { name_status = true, filename = 'renamed.txt' })
+
+      assert.is_nil(err)
+      eq(2, #logs)
+      eq('renamed.txt', logs[1].files[1].filename)
+      eq('file1.txt', logs[1].files[1].old_filename)
+      eq('file1.txt', logs[2].files[1].filename)
+    end)
+  end)
 end)

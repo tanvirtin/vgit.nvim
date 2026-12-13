@@ -26,6 +26,19 @@ function git_status.ls(reponame, filename)
   return files, nil
 end
 
+function git_status.parse_name_status(line)
+  local status, path = line:match('^(%u%d*)\t(.+)$')
+  if not status then return nil end
+
+  local status_char = status:sub(1, 1)
+  if (status_char == 'R' or status_char == 'C') and #status > 1 then
+    local old_path, new_path = path:match('(.+)\t(.+)')
+    if old_path and new_path then path = old_path .. ' -> ' .. new_path end
+  end
+
+  return GitStatus(status_char .. '  ' .. path)
+end
+
 function git_status.tree(reponame, opts)
   opts = opts or {}
   if not reponame then return nil, { 'reponame is required' } end
@@ -37,26 +50,10 @@ function git_status.tree(reponame, opts)
     GitQueryBuilder(reponame):diff_tree():refs(parent_hash == '' and GitCommit.EMPTY_TREE_HASH or parent_hash, commit_hash):execute()
   if err then return nil, err end
 
-  local result_len = #result
   local files = {}
-  for i = 1, result_len do
-    local line = result[i]
-    local status, path = line:match('(%w+)%s+(.+)')
-    if not status then goto continue end
-
-    local status_char = status:sub(1, 1)
-    if (status_char == 'R' or status_char == 'C') and #status > 1 then
-      local old_path, new_path = path:match('(.+)\t(.+)')
-      if old_path and new_path then
-        path = old_path .. ' -> ' .. new_path
-      end
-      status = status_char .. ' '
-    else
-      status = status:sub(1, 1) .. ' '
-    end
-
-    files[#files + 1] = GitStatus(status .. ' ' .. path)
-    ::continue::
+  for i = 1, #result do
+    local file = git_status.parse_name_status(result[i])
+    if file then files[#files + 1] = file end
   end
 
   return files

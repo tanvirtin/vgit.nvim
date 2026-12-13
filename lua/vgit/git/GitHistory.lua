@@ -14,6 +14,7 @@ function GitHistory:constructor(repository, opts)
     ['$_repo_path'] = repository:get_path(),
     ['$_count'] = opts.count,
     ['$_path'] = opts.path,
+    ['$_name_status'] = opts.name_status,
     ['$_skip'] = opts.skip or 0,
     _commits = nil,
   }
@@ -32,6 +33,7 @@ function GitHistory:commits()
     local logs, err = git_log.list(self._repo_path, {
       filename = self._path,
       pagination = pagination,
+      name_status = self._name_status,
     })
 
     if err then return nil, err end
@@ -183,6 +185,7 @@ function GitHistory:load_more(additional_count)
   local logs, err = git_log.list(self._repo_path, {
     filename = self._path,
     pagination = pagination,
+    name_status = self._name_status,
   })
 
   if err then return nil, err end
