@@ -11,6 +11,7 @@ return Config({
     reset = { key = 'r', desc = 'Reset file' },
     stage_hunk = { key = '<leader>s', desc = 'Stage hunk' },
     unstage_hunk = { key = '<leader>u', desc = 'Unstage hunk' },
+    reset_hunk = { key = '<leader>r', desc = 'Reset hunk' },
     toggle_view = { key = 't', desc = 'Toggle staged/unstaged' },
   },
 })

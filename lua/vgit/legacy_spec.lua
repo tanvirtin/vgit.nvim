@@ -71,7 +71,7 @@ describe('legacy:', function()
       local translated = legacy.translate_settings({
         project_diff_preview = {
           hunk_alignment = 'bottom',
-          keymaps = { buffer_hunk_reset = 'gr', reset_all = 'R' },
+          keymaps = { buffer_hunk_reset = 'gr', reset_all = 'R', next = 'n', previous = 'p' },
         },
         project_commit_preview = { keymaps = { save = 'S' } },
       })
@@ -79,7 +79,13 @@ describe('legacy:', function()
       eq({
         status_diff_view = {
           hunk_alignment = 'bottom',
-          keymaps = { reset_hunk = 'gr', reset_all = 'R', commit_confirm = 'S' },
+          keymaps = {
+            reset_hunk = 'gr',
+            reset_all = 'R',
+            next_file = 'n',
+            previous_file = 'p',
+            commit_confirm = 'S',
+          },
         },
       }, translated)
     end)

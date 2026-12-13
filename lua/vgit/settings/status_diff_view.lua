@@ -57,6 +57,15 @@ return Config({
       desc = 'Cancel commit',
     },
 
+    next_file = {
+      key = 'J',
+      desc = 'Next file',
+    },
+    previous_file = {
+      key = 'K',
+      desc = 'Previous file',
+    },
+
     toggle_view = {
       key = 't',
       desc = 'Toggle between staged/unstaged',

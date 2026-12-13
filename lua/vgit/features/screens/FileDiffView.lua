@@ -319,6 +319,36 @@ function FileDiffView:unstage_hunk()
   if idx then statusline.set_hunk({ index = idx, count = count }) end
 end
 
+function FileDiffView:reset_hunk()
+  event.await()
+
+  local filename = self._opts.filename
+  if not filename then return end
+  if self._opts.is_staged then return end
+
+  local hunk, index = self._diff_component:get_hunk_under_cursor()
+  if not hunk then return end
+
+  if not self:_confirm('Are you sure you want to discard this hunk? (y/N) ') then return end
+
+  local repo, err = self:_get_repo()
+  if err then
+    console.error(err)
+    return
+  end
+
+  local _, reset_err = repo:reset_hunk(filename, hunk)
+  if reset_err then
+    console.error('Failed to reset hunk: ' .. (reset_err[1] or tostring(reset_err)))
+    return
+  end
+
+  self:_refresh_diff({ hunk_index = index })
+
+  local idx, count = self:get_current_mark_index()
+  if idx then statusline.set_hunk({ index = idx, count = count }) end
+end
+
 function FileDiffView:stage_current()
   if self._opts.is_staged then return end
 
@@ -409,6 +439,13 @@ function FileDiffView:setup_keymaps()
     if unstage_hunk_key then
       self:_register_keymap(self._diff_component, 'n', unstage_hunk_key, function()
         self:unstage_hunk()
+      end)
+    end
+
+    local reset_hunk_key = keymap.get_key(diff_keymaps.reset_hunk)
+    if reset_hunk_key then
+      self:_register_keymap(self._diff_component, 'n', reset_hunk_key, function()
+        self:reset_hunk()
       end)
     end
 

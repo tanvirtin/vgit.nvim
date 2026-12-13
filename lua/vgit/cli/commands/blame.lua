@@ -126,6 +126,7 @@ local function execute_lens_blame(opts, repo, filename)
     layout_type = layout_type,
     commit_hash = commit_hash,
     parent_hash = parent_hash,
+    repo = repo,
     is_uncommitted = false,
   })
 end

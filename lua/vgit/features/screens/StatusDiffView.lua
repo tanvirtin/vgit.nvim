@@ -215,6 +215,35 @@ function StatusDiffView:find_next_file(filename, target_type, repo)
   return next_filename, next_repo
 end
 
+function StatusDiffView:move_to_file(direction)
+  event.await()
+  if not self._tree_component or not self._tree_component:is_valid() then return end
+
+  local target = self:_find_adjacent_file_lnum(direction)
+  if not target then return end
+
+  self._tree_component:move_to(function(_, _, lnum)
+    return lnum == target
+  end)
+  self:_refresh_diff(1)
+end
+
+function StatusDiffView:_find_adjacent_file_lnum(direction)
+  local current = self._tree_component:get_lnum()
+  local lnums = {}
+  self._tree_component:each_entry(function(_, _, lnum)
+    lnums[#lnums + 1] = lnum
+  end)
+  if #lnums == 0 then return nil end
+
+  if direction == 'up' then lnums = vim.fn.reverse(lnums) end
+  for _, lnum in ipairs(lnums) do
+    if (direction == 'down' and lnum > current) or (direction == 'up' and lnum < current) then return lnum end
+  end
+
+  return lnums[1]
+end
+
 function StatusDiffView:move_to_entry(filename, entry_type, repo)
   return self._tree_component:move_to(function(status, et, _, entry)
     return status.filename == filename and et == entry_type and in_repo(entry, repo)
@@ -1076,6 +1105,17 @@ function StatusDiffView:setup_keymaps()
     self._diff_component:set_keymap({ mode = 'n', key = stash_key }, stash_fn)
     if self._tree_component:is_valid() then
       self._tree_component:set_keymap({ mode = 'n', key = stash_key }, stash_fn)
+    end
+  end
+
+  for action, direction in pairs({ next_file = 'down', previous_file = 'up' }) do
+    local key = keymap.get_key(diff_keymaps[action])
+    if key then
+      local move_fn = event.async(function()
+        self:move_to_file(direction)
+      end)
+      self._diff_component:set_keymap({ mode = 'n', key = key }, move_fn)
+      if self._tree_component:is_valid() then self._tree_component:set_keymap({ mode = 'n', key = key }, move_fn) end
     end
   end
 

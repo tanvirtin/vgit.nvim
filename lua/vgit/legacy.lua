@@ -17,6 +17,7 @@ legacy.SETTINGS = {
       reset = 'reset',
       buffer_hunk_stage = 'stage_hunk',
       buffer_hunk_unstage = 'unstage_hunk',
+      buffer_hunk_reset = 'reset_hunk',
       toggle_view = 'toggle_view',
     },
   },
@@ -34,6 +35,8 @@ legacy.SETTINGS = {
       stage_all = 'stage_all',
       unstage_all = 'unstage_all',
       reset_all = 'reset_all',
+      next = 'next_file',
+      previous = 'previous_file',
     },
   },
   project_stash_preview = {

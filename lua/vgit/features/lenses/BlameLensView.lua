@@ -1,6 +1,7 @@
 local lazy = require('vgit.core.lazy')
 
 local keymap = lazy('vgit.core.keymap')
+local display_service = lazy('vgit.ui.display_service')
 local View = lazy('vgit.ui.View')
 local event = lazy('vgit.core.event')
 local Buffer = lazy('vgit.core.Buffer')
@@ -18,6 +19,8 @@ function BlameLensView:constructor()
   instance._buffer = nil
   instance._blame_info_component = nil
   instance._diff_component = nil
+  instance._repo = nil
+  instance._commit_hash = nil
   return instance
 end
 
@@ -38,6 +41,8 @@ function BlameLensView:create(data)
   end
 
   self._blame = data.blame
+  self._repo = data.repo
+  self._commit_hash = not data.is_uncommitted and data.commit_hash or nil
   local layout_type = data.layout_type or 'unified'
 
   local buffer = Buffer(0)
@@ -86,6 +91,26 @@ end
 function BlameLensView:setup_keymaps()
   self:_setup_quit_keymap()
   self:setup_hunk_keymaps()
+  self:_setup_commit_keymap()
+end
+
+function BlameLensView:_setup_commit_keymap()
+  if not self._diff_component or not self._repo or not self._commit_hash then return end
+
+  self._diff_component:set_keymap(
+    { mode = 'n', key = '<enter>' },
+    event.async(function()
+      self:show_commit()
+    end)
+  )
+end
+
+function BlameLensView:show_commit()
+  local repo, commit_hash = self._repo, self._commit_hash
+  self:destroy()
+  event.await()
+
+  display_service.show_commit_refs(repo, { commit_hash })
 end
 
 function BlameLensView:setup_hunk_keymaps()
