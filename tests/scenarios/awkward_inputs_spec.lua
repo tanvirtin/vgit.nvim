@@ -177,6 +177,54 @@ describe('scenario: layout preferences', function()
     },
     expect = { screen_has = { 'old line', 'new line' } },
   })
+
+  scenario.flow('screen views keep their pane order without splitright or splitbelow', {
+    files = { ['a.txt'] = { 'old line' } },
+    changes = { ['a.txt'] = { 'new line' } },
+    steps = {
+      { cmd = 'set nosplitright nosplitbelow' },
+      { open = 'status' },
+      {
+        expect = {
+          assert = function(ctx)
+            local row = ctx.observe.frame(ctx):match('[^\n]*Changes[^\n]*')
+            assert.is_truthy(
+              row and row:find('Changes', 1, true) < (row:find('│', 1, true) or 0),
+              'the file tree should be on the left'
+            )
+          end,
+        },
+      },
+    },
+  })
+
+  scenario.flow('x redraws the open diff side by side and back', {
+    files = { ['a.txt'] = { 'old line' } },
+    changes = { ['a.txt'] = { 'new line' } },
+    steps = {
+      { cd = '$repo' },
+      { cmd = 'VGit diff' },
+      { await_text = 'new line' },
+      { keys = 'x' },
+      {
+        expect = {
+          assert = function(ctx)
+            local side_by_side = ctx.observe.frame(ctx):find('old line[^\n]*new line')
+            assert.is_truthy(side_by_side, 'the split layout should show both versions on one row')
+          end,
+        },
+      },
+      { keys = 'x' },
+      {
+        expect = {
+          assert = function(ctx)
+            local side_by_side = ctx.observe.frame(ctx):find('old line[^\n]*new line')
+            assert.is_falsy(side_by_side, 'the unified layout should show the versions on separate rows')
+          end,
+        },
+      },
+    },
+  })
 end)
 
 describe('scenario: unsupported command options', function()

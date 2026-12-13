@@ -46,6 +46,7 @@ function ProjectDiffView:constructor()
   instance._data = nil
   instance._repo = nil
   instance._layout_type = nil
+  instance._queue = nil
   instance._patch_component = nil
   instance._previous_component = nil
   instance._current_component = nil
@@ -443,8 +444,7 @@ function ProjectDiffView:setup_keymaps()
   local toggle_key = keymap.get_key(project_diff_view_keymaps.toggle_diff_preference)
   if toggle_key then
     self:_set_keymap_all_components('n', toggle_key, function()
-      local current = scene_setting:get('diff_preference')
-      scene_setting:set('diff_preference', current == 'unified' and 'split' or 'unified')
+      self:toggle_diff_preference()
     end)
   end
 
@@ -572,6 +572,7 @@ function ProjectDiffView:_create_view(data)
   self._is_multi_repo = data.groups ~= nil
   local queue = { index = 1, stream = data.stream }
   vim.list_extend(queue, data.groups or { { repo = repo, entries = data.entries } })
+  self._queue = queue
 
   local diff_file_entries = {}
   repeat
@@ -591,6 +592,25 @@ function ProjectDiffView:_create_view(data)
   if self:_has_next(queue) then self:_load_remaining(queue) end
 
   return true
+end
+
+function ProjectDiffView:toggle_diff_preference()
+  local layout_type = self._layout_type == self.LAYOUT_SPLIT and self.LAYOUT_UNIFIED or self.LAYOUT_SPLIT
+  scene_setting:set('diff_preference', layout_type)
+  if not self._data or self._data.is_content then return end
+
+  display_service.show_diff(self:_build_reopen_data(layout_type))
+end
+
+function ProjectDiffView:_build_reopen_data(layout_type)
+  local data = vim.tbl_extend('force', self._data, { layout_type = layout_type })
+  if not self._data.stream then return data end
+
+  local groups = vim.list_slice(self._queue, 1, #self._queue)
+  vim.list_extend(groups, self._data.stream:wait())
+  data.groups = groups
+  data.stream = nil
+  return data
 end
 
 function ProjectDiffView:destroy()
