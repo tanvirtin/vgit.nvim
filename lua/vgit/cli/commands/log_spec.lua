@@ -213,4 +213,90 @@ describe('log_command:', function()
     eq(fake_history, show_log_data.history)
     eq('/tmp/test-repo', show_log_data.repo_path)
   end)
+
+  it('should not filter the history by path when no file is given', function()
+    local history_opts = nil
+
+    setup_defaults({
+      repo_methods = {
+        history = function(_, opts)
+          history_opts = opts
+          return {
+            commits = function()
+              return { { hash = 'abc123' } }, nil
+            end,
+          }
+        end,
+      },
+    })
+
+    load_cmd().execute({})
+
+    assert.is_nil(history_opts.path)
+  end)
+
+  it('should show the history of a file relative to its repository', function()
+    local history_opts, resolved_path = nil, nil
+
+    setup_defaults({
+      repository = {
+        for_path = function(path)
+          resolved_path = path
+          return make_mock_repo({
+            history = function(_, opts)
+              history_opts = opts
+              return {
+                commits = function()
+                  return { { hash = 'abc123' } }, nil
+                end,
+              }
+            end,
+          }),
+            nil
+        end,
+      },
+    })
+
+    load_cmd().execute({ '/tmp/test-repo/lua/file.lua' })
+
+    eq('/tmp/test-repo/lua/file.lua', resolved_path)
+    eq('lua/file.lua', history_opts.path)
+    eq(100, history_opts.count)
+  end)
+
+  it('should report unsupported options without loading history', function()
+    local last_info, history_called = nil, false
+
+    setup_defaults({
+      repo_methods = {
+        history = function()
+          history_called = true
+        end,
+      },
+      console = {
+        error = function() end,
+        info = function(msg)
+          last_info = msg
+        end,
+      },
+    })
+
+    load_cmd().execute({ '--oneline' })
+
+    eq('Unsupported option: --oneline', last_info)
+    assert.is_false(history_called)
+  end)
+
+  describe('parse_args', function()
+    it('should treat --buffer and % as the current buffer', function()
+      local log_command = load_cmd()
+
+      assert.is_true(log_command.parse_args({ '--buffer' }).buffer)
+      assert.is_true(log_command.parse_args({ '%' }).buffer)
+    end)
+
+    it('should treat a bare argument as a file', function()
+      eq('lua/file.lua', load_cmd().parse_args({ 'lua/file.lua' }).file)
+    end)
+  end)
 end)
