@@ -4,6 +4,7 @@ local env = lazy('vgit.core.env')
 local sign = lazy('vgit.core.sign')
 local libgit2 = lazy('vgit.libgit2')
 local event = lazy('vgit.core.event')
+local legacy = lazy('vgit.legacy')
 local router = lazy('vgit.cli.router')
 local keymap = lazy('vgit.core.keymap')
 local console = lazy('vgit.core.console')
@@ -144,7 +145,7 @@ local function register_keymaps(config)
 end
 
 local function configure_settings(config)
-  local config_settings = config and config.settings or {}
+  local config_settings = legacy.translate_settings(config and config.settings or {})
 
   hunks_setting:assign(config_settings.hunks)
 
@@ -194,7 +195,7 @@ function controller.setup(config)
 end
 
 function controller.commands()
-  return {
+  return vim.tbl_extend('keep', {
     help = help,
     setup = controller.setup,
     toggle_live_blame = toggle_live_blame,
@@ -210,7 +211,7 @@ function controller.commands()
     buffer_conflict_accept_both = buffer.conflict_accept_both,
     buffer_conflict_accept_current = buffer.conflict_accept_current,
     buffer_conflict_accept_incoming = buffer.conflict_accept_incoming,
-  }
+  }, legacy.build_commands())
 end
 
 controller.execute_command = event.async(function(args)
@@ -281,8 +282,9 @@ function controller.autocomplete(arg_lead, cmd_line, _)
   local split_cmd = vim.split(cmd_line, '%s+')
 
   if #split_cmd == 2 then
-    local commands = controller.commands()
-    local all_commands = vim.tbl_keys(commands)
+    local all_commands = vim.tbl_filter(function(name)
+      return not legacy.is_command(name)
+    end, vim.tbl_keys(controller.commands()))
 
     vim.list_extend(all_commands, PORCELAIN_COMMANDS)
 
