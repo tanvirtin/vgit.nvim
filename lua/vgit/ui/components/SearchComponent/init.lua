@@ -411,9 +411,23 @@ function SearchComponent:_setup_keymaps()
     end, 'Mark item')
   end
 
-  input_element:set_keymap('i', '<Esc>', function()
-    self:close()
-  end, 'Close')
+  if self.props.escape_to_normal then
+    input_element:set_keymap('i', '<Esc>', function()
+      input_element:stop_insert()
+    end, 'Normal mode')
+
+    input_element:set_keymap('n', 'j', function()
+      self:move('down')
+    end, 'Move down')
+
+    input_element:set_keymap('n', 'k', function()
+      self:move('up')
+    end, 'Move up')
+  else
+    input_element:set_keymap('i', '<Esc>', function()
+      self:close()
+    end, 'Close')
+  end
 
   input_element:set_keymap('i', '<C-c>', function()
     self:close()

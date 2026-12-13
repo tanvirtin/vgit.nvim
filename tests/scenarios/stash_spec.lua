@@ -1,6 +1,27 @@
 local scenario = require('tests.scenario')({ it = it })
 
 describe('scenario: stash view actions', function()
+  scenario.flow('Esc leaves the search so j and a apply the second stash from the keyboard', {
+    files = { ['a.txt'] = { 'a' }, ['b.txt'] = { 'b' } },
+    arrange = function(ctx)
+      ctx.world:write(ctx.repo .. '/a.txt', { 'first edit' })
+      ctx.world:git(ctx.repo, 'stash', 'push', '-q', '-m', 'older')
+      ctx.world:write(ctx.repo .. '/b.txt', { 'second edit' })
+      ctx.world:git(ctx.repo, 'stash', 'push', '-q', '-m', 'newer')
+    end,
+    steps = {
+      { open = 'stash' },
+      { await_text = 'older' },
+      { keys = '<Esc>' },
+      { keys = 'j' },
+      { keys = 'a' },
+    },
+    expect = {
+      file = { ['a.txt'] = { 'first edit' }, ['b.txt'] = { 'b' } },
+      screen_has = { 'older', 'newer' },
+    },
+  })
+
   scenario.flow('pop restores the stashed change and empties the stash list', {
     files = { ['file.txt'] = { 'base' } },
     changes = { ['file.txt'] = { 'stashed edit' } },

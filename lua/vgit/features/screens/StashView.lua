@@ -240,7 +240,10 @@ function StashView:setup_keymaps()
 
   for _, mapping in ipairs(action_keymaps) do
     local key = keymap.get_key(mapping.key)
-    if key then self:_set_keymap_all_components('n', key, mapping.fn) end
+    if key then
+      self:_set_keymap_all_components('n', key, mapping.fn)
+      if self._search_component then self._search_component:set_keymap({ mode = 'n', key = key }, mapping.fn) end
+    end
   end
 
   self:_setup_hunk_navigation_keymaps()
@@ -268,6 +271,7 @@ function StashView:_create_search_component(items)
   self._search_component = SearchComponent({
     items = items,
     popup = false,
+    escape_to_normal = true,
     height = self.SEARCH_HEIGHT,
     placeholder = 'No stashes found',
     on_move = on_move_fn,
