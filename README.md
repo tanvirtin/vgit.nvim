@@ -262,7 +262,15 @@ require('vgit').setup({
         reset = 'r',
         stage_hunk = '<leader>s',
         unstage_hunk = '<leader>u',
+        reset_hunk = '<leader>r',
         toggle_view = 't',
+      },
+    },
+    hunk_lens = { -- :VGit hunk
+      keymaps = {
+        stage_hunk = 's',
+        reset_hunk = 'r',
+        jump = '<enter>',
       },
     },
     status_diff_view = { -- :VGit status
@@ -279,6 +287,8 @@ require('vgit').setup({
         commit = 'C',
         commit_confirm = '<C-s>',
         commit_cancel = 'q',
+        next_file = 'J',
+        previous_file = 'K',
         toggle_view = 't',
         stash = 'n',
       },
@@ -513,10 +523,10 @@ set statusline+=%{exists('b:vgit_status')?printf('+%d\ ~%d\ -%d',b:vgit_status.a
 |---------|-------------|
 | `:VGit status` | Staged, unstaged and untracked changes. Stage, unstage, reset, commit and stash from one view. |
 | `:VGit diff [--staged] [--buffer] [<ref>[..<ref>]] [-- <files>]` | Changes of the workspace, of a file, or between refs. With `--buffer`, the current file opened at the hunk under the cursor. |
-| `:VGit hunk` | The hunk under the cursor, in a lens below the cursor line. |
-| `:VGit blame [--screen] [<file>] [<line>]` | Blame of the line under the cursor; `--screen` opens the whole file's blame. |
-| `:VGit log [--buffer \| <file>]` | Searchable history of the current branch, or of one file. |
-| `:VGit show [<commit>]` | The changes of a commit (default `HEAD`). |
+| `:VGit hunk` | The hunk under the cursor, in a lens below the cursor line. `s` stages it, `r` resets it in the buffer, `<enter>` jumps to it. |
+| `:VGit blame [--screen] [<file>] [<line>]` | Blame of the line under the cursor; `<enter>` opens its commit. `--screen` opens the whole file's blame. |
+| `:VGit log [--buffer \| <file>]` | Searchable history of the current branch; mark commits with `<Tab>` to open them together. With a file, every revision of that file in one view. |
+| `:VGit show [<commit>...] [-- <files>]` | The changes of one or more commits (default `HEAD`), optionally only `<files>`. |
 | `:VGit commit` | Write a commit message for the staged changes. |
 | `:VGit stash [add \| apply [n] \| pop [n] \| drop [n] \| clear]` | Opens the stash view, or runs the stash action directly. |
 | `:VGit branch` | Branches of the repository. |
@@ -560,16 +570,16 @@ v1 configurations keep working. Each v1 name below still works and shows a depre
 | `project_diff_preview` | `:VGit status` (stage, unstage, reset, commit) or `:VGit diff` (read-only) |
 | `project_logs_preview` | `:VGit log` |
 | `project_commit_preview` | `:VGit commit` |
-| `project_commits_preview <commit>` | `:VGit show <commit>` |
+| `project_commits_preview <commits>` | `:VGit show <commits> [-- <file>]` |
 | `project_stash_preview` | `:VGit stash` |
 | `toggle_tracing` | `:VGit debug on` / `:VGit debug off` |
 
-**Settings.** v1 settings are moved to their v2 names when `setup()` runs. VGit lists any v1 setting it cannot map, such as `project_logs_preview.keymaps` or `project_diff_preview.keymaps.toggle_focus`.
+**Settings.** v1 settings are moved to their v2 names when `setup()` runs. VGit lists any v1 setting it cannot map: `project_logs_preview.keymaps` (the log loads more as you scroll) and `project_diff_preview.keymaps.toggle_focus`.
 
 | v1 setting | v2 setting | Renamed keymaps |
 |------------|------------|-----------------|
-| `diff_preview` | `file_diff_view` | `buffer_stage` → `stage`, `buffer_unstage` → `unstage`, `buffer_hunk_stage` → `stage_hunk`, `buffer_hunk_unstage` → `unstage_hunk` |
-| `project_diff_preview` | `status_diff_view` | `buffer_stage` → `stage`, `buffer_unstage` → `unstage`, `buffer_reset` → `reset`, `buffer_hunk_stage` → `stage_hunk`, `buffer_hunk_unstage` → `unstage_hunk`, `buffer_hunk_reset` → `reset_hunk` |
+| `diff_preview` | `file_diff_view` | `buffer_stage` → `stage`, `buffer_unstage` → `unstage`, `buffer_hunk_stage` → `stage_hunk`, `buffer_hunk_unstage` → `unstage_hunk`, `buffer_hunk_reset` → `reset_hunk` |
+| `project_diff_preview` | `status_diff_view` | `buffer_stage` → `stage`, `buffer_unstage` → `unstage`, `buffer_reset` → `reset`, `buffer_hunk_stage` → `stage_hunk`, `buffer_hunk_unstage` → `unstage_hunk`, `buffer_hunk_reset` → `reset_hunk`, `next` → `next_file`, `previous` → `previous_file` |
 | `project_stash_preview` | `stash_view` | unchanged |
 | `project_commit_preview` | `status_diff_view` | `save` → `commit_confirm` |
 | `project_logs_preview` | none | |
@@ -578,7 +588,7 @@ v1 configurations keep working. Each v1 name below still works and shows a depre
 
 | View | v1 | v2 |
 |------|----|----|
-| File diff | `S` / `U` / `R` file, `s` / `u` / `r` hunk | `s` / `u` / `r` file, `<leader>s` / `<leader>u` hunk |
+| File diff | `S` / `U` / `R` file, `s` / `u` / `r` hunk | `s` / `u` / `r` file, `<leader>s` / `<leader>u` / `<leader>r` hunk |
 | Status | `gs` / `gu` / `gr` hunk, `R` reset all | `<leader>s` / `<leader>u` / `<leader>r` hunk, `<leader>R` reset all |
 | Stash | `A` add, `C` clear | `n` add, `D` clear |
 | Commit | `S` save | `<C-s>` confirm, `q` cancel |
@@ -589,7 +599,7 @@ To restore the v1 keys, set them in the v2 settings, for example:
 require('vgit').setup({
   settings = {
     file_diff_view = {
-      keymaps = { stage = 'S', unstage = 'U', reset = 'R', stage_hunk = 's', unstage_hunk = 'u' },
+      keymaps = { stage = 'S', unstage = 'U', reset = 'R', stage_hunk = 's', unstage_hunk = 'u', reset_hunk = 'r' },
     },
     status_diff_view = {
       keymaps = { stage_hunk = 'gs', unstage_hunk = 'gu', reset_hunk = 'gr', reset_all = 'R' },

@@ -47,21 +47,26 @@ COMMANDS                                                         *vgit-commands*
 
                                                                  *:VGit-hunk*
 :VGit hunk
-        The hunk under the cursor, in a lens below the cursor line.
+        The hunk under the cursor, in a lens below the cursor line. `s`
+        stages it, `r` resets it in the buffer and `<enter>` jumps to it;
+        keys are set in `settings.hunk_lens`.
 
                                                                 *:VGit-blame*
 :VGit blame [--screen] [{file}] [{line}]
-        Blame of the line under the cursor. `--screen` opens the blame of the
-        whole file; keys are set in `settings.blame_view`.
+        Blame of the line under the cursor; `<enter>` opens its commit.
+        `--screen` opens the blame of the whole file; keys are set in
+        `settings.blame_view`.
 
                                                                   *:VGit-log*
 :VGit log [--buffer | {file}]
-        Searchable history of the current branch, or of one file. `%` is the
-        same as `--buffer`.
+        Searchable history of the current branch. Mark commits with <Tab> to
+        open them together. With a file, every revision of that file in one
+        view. `%` is the same as `--buffer`.
 
                                                                  *:VGit-show*
-:VGit show [{commit}]
-        The changes of {commit}, `HEAD` by default.
+:VGit show [{commit} ...] [-- {files}]
+        The changes of one or more commits, `HEAD` by default, optionally
+        only {files}.
 
                                                                *:VGit-commit*
 :VGit commit
@@ -185,12 +190,13 @@ project_logs_preview        none
 
 Keymaps are renamed with the setting: `buffer_stage` is `stage`,
 `buffer_unstage` is `unstage`, `buffer_reset` is `reset`, and
-`buffer_hunk_{stage,unstage,reset}` are `{stage,unstage,reset}_hunk`. VGit
-lists any v1 setting it cannot map.
+`buffer_hunk_{stage,unstage,reset}` are `{stage,unstage,reset}_hunk`, and
+`next`/`previous` are `next_file`/`previous_file`. VGit lists any v1 setting
+it cannot map.
 
 Default keys that changed:
-- File diff: `s`/`u`/`r` act on the file (were `S`/`U`/`R`); `<leader>s` and
-  `<leader>u` act on the hunk (were `s`/`u`).
+- File diff: `s`/`u`/`r` act on the file (were `S`/`U`/`R`); `<leader>s`,
+  `<leader>u` and `<leader>r` act on the hunk (were `s`/`u`/`r`).
 - Status: hunk keys are `<leader>s`/`<leader>u`/`<leader>r` (were
   `gs`/`gu`/`gr`); reset all is `<leader>R` (was `R`).
 - Stash: add is `n` (was `A`); clear is `D` (was `C`).
@@ -371,7 +377,15 @@ Detailed configuration example: >
                 reset = 'r',
                 stage_hunk = '<leader>s',
                 unstage_hunk = '<leader>u',
+                reset_hunk = '<leader>r',
                 toggle_view = 't',
+              },
+            },
+            hunk_lens = { -- :VGit hunk
+              keymaps = {
+                stage_hunk = 's',
+                reset_hunk = 'r',
+                jump = '<enter>',
               },
             },
             status_diff_view = { -- :VGit status
@@ -388,6 +402,8 @@ Detailed configuration example: >
                 commit = 'C',
                 commit_confirm = '<C-s>',
                 commit_cancel = 'q',
+                next_file = 'J',
+                previous_file = 'K',
                 toggle_view = 't',
                 stash = 'n',
               },
