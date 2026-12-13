@@ -4,6 +4,7 @@ local env = lazy('vgit.core.env')
 local Spawn = lazy('vgit.core.Spawn')
 local GitTask = lazy('vgit.git.GitTask')
 local console = lazy('vgit.core.console')
+local git_setting = lazy('vgit.settings.git')
 
 local gitcli = {}
 
@@ -28,9 +29,11 @@ local function run_git(args, opts)
   local spawn_env = env.get_all()
   if opts.env then spawn_env = vim.list_extend(vim.list_extend({}, spawn_env), opts.env) end
 
+  local command = git_setting:get('cmd')
+
   local code = vim.async.await(function(done)
     return Spawn({
-      command = 'git',
+      command = command,
       args = effective_args,
       env = spawn_env,
       stdin = opts.stdin,
@@ -46,7 +49,7 @@ local function run_git(args, opts)
     }):start()
   end)
 
-  local cmd_str = 'git ' .. table.concat(effective_args, ' ')
+  local cmd_str = command .. ' ' .. table.concat(effective_args, ' ')
   if code == 0 then
     console.debug.info(cmd_str .. ' (exit=0, ' .. #stdout .. ' lines)')
     return stdout, nil, code

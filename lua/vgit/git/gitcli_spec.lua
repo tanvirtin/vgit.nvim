@@ -108,6 +108,28 @@ describe('gitcli:', function()
       assert.is_truthy(table.concat(result, '\n'):find(name, 1, true))
     end)
 
+    it('should run the executable named by the git cmd setting', function()
+      local git_setting = require('vgit.settings.git')
+      local dir = vim.fn.tempname()
+      vim.fn.mkdir(dir, 'p')
+      local marker = dir .. '/invoked'
+      local wrapper = dir .. '/git-wrapper'
+      vim.fn.writefile({ '#!/bin/sh', 'touch ' .. marker, 'exec git "$@"' }, wrapper)
+      vim.fn.setfperm(wrapper, 'rwx------')
+
+      local original_cmd = git_setting:get('cmd')
+      git_setting:set('cmd', wrapper)
+      local result, err = gitcli.run({ '-C', repo:get_path(), 'rev-parse', '--git-dir' })
+      git_setting:set('cmd', original_cmd)
+
+      local invoked = vim.fn.filereadable(marker) == 1
+      vim.fn.delete(dir, 'rf')
+
+      assert.is_nil(err)
+      eq('.git', result[1])
+      assert.is_true(invoked)
+    end)
+
     it('should prepend --no-optional-locks to every command', function()
       local result, err, code = gitcli.run({ '-C', repo:get_path(), 'status', '--porcelain' })
 
