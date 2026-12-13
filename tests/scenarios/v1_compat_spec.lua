@@ -196,4 +196,62 @@ describe('scenario: v1 feature parity', function()
       { expect = { screen_has = { 'b2' }, screen_hasnt = { 'c2' } } },
     },
   })
+
+  local nested = { ['dir/sub/f.txt'] = { 'one' }, ['top.txt'] = { 'top' } }
+
+  scenario.flow('the status view stages a file while the cwd is a subdirectory', {
+    files = nested,
+    changes = { ['dir/sub/f.txt'] = { 'two' } },
+    steps = {
+      { cd = '$repo/dir' },
+      { cmd = 'VGit status' },
+      { await_text = 'Changes' },
+      { focus = { mapped = '<leader>s' } },
+      { keys = 's' },
+    },
+    expect = { git_status = 'M  dir/sub/f.txt' },
+  })
+
+  scenario.flow('the status view stages a hunk while the cwd is a subdirectory', {
+    files = nested,
+    changes = { ['dir/sub/f.txt'] = { 'two' } },
+    steps = {
+      { cd = '$repo/dir' },
+      { cmd = 'VGit status' },
+      { await_text = 'Changes' },
+      { focus = { mapped = '<leader>s' } },
+      { search = 'two' },
+      { keys = '<leader>s' },
+    },
+    expect = { git_status = 'M  dir/sub/f.txt' },
+  })
+
+  scenario.flow('the file diff stages the buffer while the cwd is a subdirectory', {
+    files = nested,
+    changes = { ['dir/sub/f.txt'] = { 'two' } },
+    steps = {
+      { cd = '$repo/dir' },
+      { edit = 'sub/f.txt' },
+      { cmd = 'VGit diff --buffer' },
+      { await_text = 'two' },
+      { keys = 's' },
+    },
+    expect = { git_status = 'M  dir/sub/f.txt' },
+  })
+
+  scenario.flow('the hunk lens and buffer keymap stage while the cwd is a subdirectory', {
+    files = { ['dir/sub/f.txt'] = { 'one' }, ['dir/sub/g.txt'] = { 'g' } },
+    changes = { ['dir/sub/f.txt'] = { 'two' }, ['dir/sub/g.txt'] = { 'g2' } },
+    config = { keymaps = { ['n <leader>hs'] = 'buffer_hunk_stage' } },
+    steps = {
+      { cd = '$repo/dir/sub' },
+      { edit = 'f.txt' },
+      { cmd = 'VGit hunk' },
+      { await_text = 'two' },
+      { keys = 's' },
+      { edit = 'g.txt' },
+      { keys = '<leader>hs' },
+    },
+    expect = { git_status = 'M  dir/sub/f.txt\nM  dir/sub/g.txt' },
+  })
 end)
