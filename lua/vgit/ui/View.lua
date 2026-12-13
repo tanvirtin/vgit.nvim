@@ -167,9 +167,9 @@ function View:_create_screen_splits(layout)
     local children = node.children or {}
     if #children == 0 then return end
 
-    local split_cmd = 'vsplit'
+    local split_cmd = 'rightbelow vsplit'
     if node.spec.type == LayoutSpec.Type.FLEX and node.spec.direction == LayoutSpec.Direction.VERTICAL then
-      split_cmd = 'split'
+      split_cmd = 'rightbelow split'
     end
 
     local child_wins = {}
