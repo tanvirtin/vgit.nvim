@@ -1,8 +1,10 @@
 local lazy = require('vgit.core.lazy')
 
 local event = lazy('vgit.core.event')
+local keymap = lazy('vgit.core.keymap')
 local console = lazy('vgit.core.console')
 local CommitView = lazy('vgit.features.screens.CommitView')
+local status_diff_view_setting = lazy('vgit.settings.status_diff_view')
 local resolve_repository = require('vgit.cli.commands.resolve_repository')
 
 local commit_command = {}
@@ -16,8 +18,9 @@ commit_command.execute = event.async(function()
     return
   end
 
-  local confirm_key = '<C-s>'
-  local cancel_key = 'q'
+  local diff_keymaps = status_diff_view_setting:get('keymaps')
+  local confirm_key = keymap.get_key(diff_keymaps.commit_confirm) or '<C-s>'
+  local cancel_key = keymap.get_key(diff_keymaps.commit_cancel) or 'q'
 
   local lines = { '' }
   lines[#lines + 1] = '# Press ' .. confirm_key .. ' to confirm, <Esc>' .. cancel_key .. ' to cancel.'
