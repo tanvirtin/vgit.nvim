@@ -76,8 +76,9 @@ COMMANDS                                                         *vgit-commands*
 
                                                                 *:VGit-stash*
 :VGit stash [add | apply [{n}] | pop [{n}] | drop [{n}] | clear]
-        Opens the stash view, or runs the stash action directly. Keys are set
-        in `settings.stash_view`.
+        Opens the stash view, or runs the stash action directly. In the view,
+        <Esc> leaves the search, `j`/`k` pick a stash, and the keys in
+        `settings.stash_view` apply, pop, drop or clear it.
 
                                                                *:VGit-branch*
 :VGit branch

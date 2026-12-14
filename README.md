@@ -528,7 +528,7 @@ set statusline+=%{exists('b:vgit_status')?printf('+%d\ ~%d\ -%d',b:vgit_status.a
 | `:VGit log [--buffer \| <file>]` | Searchable history of the current branch; mark commits with `<Tab>` to open them together. With a file, every revision of that file in one view. |
 | `:VGit show [<commit>...] [-- <files>]` | The changes of one or more commits (default `HEAD`), optionally only `<files>`. |
 | `:VGit commit` | Write a commit message for the staged changes. |
-| `:VGit stash [add \| apply [n] \| pop [n] \| drop [n] \| clear]` | Opens the stash view, or runs the stash action directly. |
+| `:VGit stash [add \| apply [n] \| pop [n] \| drop [n] \| clear]` | Opens the stash view, or runs the stash action directly. In the view, `<Esc>` leaves the search, `j`/`k` pick a stash, and `a`/`p`/`d`/`D` apply, pop, drop or clear. |
 | `:VGit branch` | Branches of the repository. |
 | `:VGit worktree [add <path> [<branch>] \| remove <path> \| switch <path>]` | Worktrees of the repository. |
 | `:VGit debug on \| off \| status \| open` | Debug logging. |

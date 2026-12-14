@@ -1,4 +1,4 @@
-.PHONY: test test-unit test-scenario test-filter test-file lint format format-check check ci install-deps clean setup-hooks
+.PHONY: test test-unit test-scenario test-filter test-file lint format format-check check ci install-deps clean setup-hooks recordings
 
 LUA_VERSION ?= 5.1
 
@@ -50,6 +50,9 @@ install-deps:
 
 clean:
 	rm -rf luacov.stats.out luacov.report.out
+
+recordings:
+	assets/recordings/render.sh $(TAPES)
 
 setup-hooks:
 	git config core.hooksPath .githooks
