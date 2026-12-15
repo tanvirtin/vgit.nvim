@@ -14,6 +14,10 @@ function env._reset()
   state = {}
 end
 
+function env._set_if_unset(key, value)
+  if state[key] == nil then state[key] = value end
+end
+
 function env.register_module()
   if is_registered then return end
   is_registered = true
@@ -21,6 +25,10 @@ function env.register_module()
   state = utils.object.assign({}, vim.fn.environ())
   state['LC_ALL'] = 'C'
   state['LANGUAGE'] = 'C'
+  state['GIT_TERMINAL_PROMPT'] = '0'
+  state['GIT_PAGER'] = 'cat'
+  env._set_if_unset('GIT_EDITOR', 'true')
+  env._set_if_unset('GIT_SEQUENCE_EDITOR', 'true')
 end
 
 function env.set(key, value)

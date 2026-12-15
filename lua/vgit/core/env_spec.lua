@@ -22,6 +22,67 @@ describe('env:', function()
 
       eq(env.get('LC_ALL'), 'foo')
     end)
+
+    describe('non-interactive defaults', function()
+      local provided
+      local original_environ
+
+      before_each(function()
+        provided = {}
+        original_environ = vim.fn.environ
+        vim.fn.environ = function()
+          return provided
+        end
+      end)
+
+      after_each(function()
+        vim.fn.environ = original_environ
+      end)
+
+      it('should set non-interactive defaults', function()
+        env.register_module()
+
+        eq(env.get('GIT_TERMINAL_PROMPT'), '0')
+        eq(env.get('GIT_PAGER'), 'cat')
+        eq(env.get('GIT_SSH_COMMAND'), nil)
+        eq(env.get('GIT_EDITOR'), 'true')
+        eq(env.get('GIT_SEQUENCE_EDITOR'), 'true')
+        eq(env.get('GIT_ASKPASS'), nil)
+        eq(env.get('SSH_ASKPASS'), nil)
+      end)
+
+      it('should preserve user-provided GIT_SSH_COMMAND and GIT_ASKPASS', function()
+        provided['GIT_SSH_COMMAND'] = 'ssh -i ~/.ssh/custom'
+        provided['GIT_ASKPASS'] = '/usr/local/bin/askpass'
+        provided['SSH_ASKPASS'] = '/usr/local/bin/ssh-askpass'
+
+        env.register_module()
+
+        eq(env.get('GIT_SSH_COMMAND'), 'ssh -i ~/.ssh/custom')
+        eq(env.get('GIT_ASKPASS'), '/usr/local/bin/askpass')
+        eq(env.get('SSH_ASKPASS'), '/usr/local/bin/ssh-askpass')
+      end)
+
+      it('should preserve user-provided GIT_EDITOR and GIT_SEQUENCE_EDITOR', function()
+        provided['GIT_EDITOR'] = 'myeditor'
+        provided['GIT_SEQUENCE_EDITOR'] = 'myseqeditor'
+
+        env.register_module()
+
+        eq(env.get('GIT_EDITOR'), 'myeditor')
+        eq(env.get('GIT_SEQUENCE_EDITOR'), 'myseqeditor')
+      end)
+
+      it('should override GIT_TERMINAL_PROMPT and GIT_PAGER', function()
+        provided['GIT_TERMINAL_PROMPT'] = '1'
+        provided['GIT_PAGER'] = 'less'
+
+        env.register_module()
+
+        eq(env.get('GIT_TERMINAL_PROMPT'), '0')
+        eq(env.get('GIT_PAGER'), 'cat')
+      end)
+    end)
   end)
 
   describe('set', function()
