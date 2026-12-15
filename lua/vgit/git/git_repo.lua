@@ -116,7 +116,8 @@ function git_repo.ignores(reponame, filename)
   if not reponame then return nil, { 'reponame is required' } end
   if not filename then return nil, { 'filename is required' } end
 
-  local result, err = GitQueryBuilder(reponame):raw_args('--no-pager', 'check-ignore', filename):execute()
+  local result, err =
+    GitQueryBuilder(reponame):raw_args('--no-pager', 'check-ignore', '--', filename):execute({ allow_nonzero = true })
 
   if err then return nil, err end
   return #result > 0, nil

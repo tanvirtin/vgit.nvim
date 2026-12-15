@@ -8,74 +8,104 @@ local git_setting = lazy('vgit.settings.git')
 
 local gitcli = {}
 
-local function run_git(args, opts)
-  opts = opts or {}
+function gitcli._build_args(args, opts)
+  local effective_args = { '--no-optional-locks', '-c', 'core.quotepath=false' }
 
-  local config_args = {}
-  if opts.config then
-    for _, entry in ipairs(opts.config) do
-      config_args[#config_args + 1] = '-c'
-      config_args[#config_args + 1] = entry
-    end
+  for _, entry in ipairs(opts.config or {}) do
+    effective_args[#effective_args + 1] = '-c'
+    effective_args[#effective_args + 1] = entry
   end
 
-  local effective_args = { '--no-optional-locks', '-c', 'core.quotepath=false' }
-  vim.list_extend(effective_args, config_args)
-  vim.list_extend(effective_args, args)
+  return vim.list_extend(effective_args, args)
+end
 
-  local err = {}
-  local stdout = {}
-
+function gitcli._build_env(opts)
   local spawn_env = env.get_all()
-  if opts.env then spawn_env = vim.list_extend(vim.list_extend({}, spawn_env), opts.env) end
 
-  local command = git_setting:get('cmd')
+  if not opts.env then return spawn_env end
 
-  local code = vim.async.await(function(done)
+  return vim.list_extend(vim.list_extend({}, spawn_env), opts.env)
+end
+
+function gitcli._spawn(command, args, opts)
+  local outcome = { stdout = {}, stderr = {} }
+
+  outcome.code, outcome.signal, outcome.spawn_err = vim.async.await(function(done)
     return Spawn({
       command = command,
-      args = effective_args,
-      env = spawn_env,
+      args = args,
+      env = gitcli._build_env(opts),
       stdin = opts.stdin,
       on_stderr = function(line)
-        err[#err + 1] = line
+        outcome.stderr[#outcome.stderr + 1] = line
       end,
       on_stdout = function(line)
-        stdout[#stdout + 1] = line
+        outcome.stdout[#outcome.stdout + 1] = line
       end,
-      on_exit = function(exit_code)
-        done(exit_code)
+      on_exit = function(code, signal, spawn_err)
+        done(code, signal, spawn_err)
       end,
     }):start()
   end)
 
+  return outcome
+end
+
+function gitcli._find_failure(cmd_str, outcome, opts)
+  local code, stdout, stderr = outcome.code, outcome.stdout, outcome.stderr
+
+  if outcome.spawn_err then return { string.format('could not start git (%s): %s', cmd_str, outcome.spawn_err) } end
+  if outcome.signal and outcome.signal ~= 0 then
+    return #stderr > 0 and stderr or { string.format('git killed by signal %d (%s)', outcome.signal, cmd_str) }
+  end
+  if code == 0 then return nil end
+  if #stderr ~= 0 then return stderr end
+  if #stdout ~= 0 or opts.allow_nonzero then return nil end
+
+  return { string.format('git exited with code %s (%s)', tostring(code), cmd_str) }
+end
+
+function gitcli._log_failure(cmd_str, code, lines)
+  local log_lines = { cmd_str .. ' (exit=' .. tostring(code) .. ')' }
+
+  for _, line in ipairs(lines) do
+    log_lines[#log_lines + 1] = line
+  end
+
+  console.debug.error(log_lines)
+end
+
+function gitcli._run(args, opts)
+  opts = opts or {}
+
+  local command = git_setting:get('cmd')
+  local effective_args = gitcli._build_args(args, opts)
+  local outcome = gitcli._spawn(command, effective_args, opts)
   local cmd_str = command .. ' ' .. table.concat(effective_args, ' ')
-  if code == 0 then
-    console.debug.info(cmd_str .. ' (exit=0, ' .. #stdout .. ' lines)')
-    return stdout, nil, code
+  local failure = gitcli._find_failure(cmd_str, outcome, opts)
+
+  if failure then
+    gitcli._log_failure(cmd_str, outcome.code, failure)
+    return nil, failure, outcome.code
   end
-  if #err ~= 0 then
-    local log_lines = { cmd_str .. ' (exit=' .. code .. ')' }
-    for _, line in ipairs(err) do
-      log_lines[#log_lines + 1] = line
-    end
-    console.debug.error(log_lines)
-    return nil, err, code
-  end
-  return stdout, nil, code
+
+  console.debug.info(cmd_str .. ' (exit=' .. tostring(outcome.code) .. ', ' .. #outcome.stdout .. ' lines)')
+
+  return outcome.stdout, nil, outcome.code
+end
+
+function gitcli._build_wait_failure(args, reason)
+  local cmd = 'git ' .. table.concat(args, ' ')
+
+  return { string.format('git command did not complete (%s): %s', tostring(reason), cmd) }
 end
 
 gitcli.task = function(args, opts)
   return vim.async
     .run(function()
-      return run_git(args, opts)
+      return gitcli._run(args, opts)
     end)
     :detach()
-end
-
-local function wait_failure(args, reason)
-  local cmd = 'git ' .. table.concat(args, ' ')
-  return { string.format('git command did not complete (%s): %s', tostring(reason), cmd) }
 end
 
 function gitcli.start(args, opts)
@@ -83,7 +113,7 @@ function gitcli.start(args, opts)
 
   return GitTask(gitcli.task(args, opts), function(task)
     local ok, result, err, code = task:pwait(opts.timeout)
-    if not ok then return nil, wait_failure(args, result), nil end
+    if not ok then return nil, gitcli._build_wait_failure(args, result), nil end
 
     return result, err, code
   end)

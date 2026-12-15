@@ -137,5 +137,82 @@ describe('gitcli:', function()
       assert.is_table(result)
       eq(0, code)
     end)
+
+    local function run_with_wrapper(lines, args, opts)
+      local git_setting = require('vgit.settings.git')
+      local dir = vim.fn.tempname()
+      vim.fn.mkdir(dir, 'p')
+      local wrapper = dir .. '/git-wrapper'
+      vim.fn.writefile(lines, wrapper)
+      vim.fn.setfperm(wrapper, 'rwx------')
+
+      local original_cmd = git_setting:get('cmd')
+      git_setting:set('cmd', wrapper)
+      local result, err, code = gitcli.run(args, opts)
+      git_setting:set('cmd', original_cmd)
+      vim.fn.delete(dir, 'rf')
+
+      return result, err, code
+    end
+
+    it('should return an error when git cannot be started', function()
+      local git_setting = require('vgit.settings.git')
+      local original_cmd = git_setting:get('cmd')
+      git_setting:set('cmd', '/nonexistent/git-xyz-123')
+      local result, err, code = gitcli.run({ '-C', repo:get_path(), 'rev-parse', '--git-dir' })
+      git_setting:set('cmd', original_cmd)
+
+      assert.is_nil(result)
+      assert.is_not_nil(err)
+      assert.matches('could not start git', err[1])
+      assert.is_truthy(err[1]:find('rev-parse', 1, true))
+      assert.matches('ENOENT', err[1])
+      eq(1, code)
+    end)
+
+    it('should return an error when git exits non-zero without output', function()
+      local result, err, code = run_with_wrapper({ '#!/bin/sh', 'exit 3' }, { '-C', repo:get_path(), 'status' })
+
+      assert.is_nil(result)
+      assert.is_not_nil(err)
+      assert.matches('git exited with code 3', err[1])
+      eq(3, code)
+    end)
+
+    it('should return stdout when git exits non-zero with output', function()
+      local lines = { '#!/bin/sh', 'echo patch-line', 'echo second-line', 'exit 1' }
+      local result, err, code = run_with_wrapper(lines, { '-C', repo:get_path(), 'diff', '--no-index', 'a', 'b' })
+
+      assert.is_nil(err)
+      eq({ 'patch-line', 'second-line' }, result)
+      eq(1, code)
+    end)
+
+    it('should return stdout when allow_nonzero is set', function()
+      local args = { '-C', repo:get_path(), 'status' }
+      local result, err, code = run_with_wrapper({ '#!/bin/sh', 'exit 3' }, args, { allow_nonzero = true })
+
+      assert.is_nil(err)
+      eq({}, result)
+      eq(3, code)
+    end)
+
+    it('should return an error when git is killed by a signal', function()
+      local result, err, code = run_with_wrapper({ '#!/bin/sh', 'kill -9 $$' }, { '-C', repo:get_path(), 'status' })
+
+      assert.is_nil(result)
+      assert.is_not_nil(err)
+      assert.matches('signal 9', err[1])
+      eq(0, code)
+    end)
+
+    it('should not treat check-ignore exit 1 as an error when the caller allows it', function()
+      local args = { '-C', repo:get_path(), '--no-pager', 'check-ignore', 'file1.txt' }
+      local result, err, code = gitcli.run(args, { allow_nonzero = true })
+
+      assert.is_nil(err)
+      eq({}, result)
+      eq(1, code)
+    end)
   end)
 end)

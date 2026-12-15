@@ -99,7 +99,8 @@ function git_merge.base(reponame, commit1, commit2)
   if not commit1 then return nil, { 'commit1 is required' } end
   if not commit2 then return nil, { 'commit2 is required' } end
 
-  local result, err = GitQueryBuilder(reponame):raw_args('merge-base', commit1, commit2):execute()
+  local result, err =
+    GitQueryBuilder(reponame):raw_args('merge-base', commit1, commit2):execute({ allow_nonzero = true })
 
   if err then return nil, err end
   return result[1], nil
