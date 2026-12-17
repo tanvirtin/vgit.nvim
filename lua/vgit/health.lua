@@ -83,7 +83,8 @@ health.check = function()
         { 'Set the correct path to libgit2.dylib/libgit2.so in your vgit configuration' }
       )
     elseif libgit2.initialized then
-      vim.health.ok('libgit2 is loaded and initialized')
+      vim.health.ok('libgit2 ' .. libgit2.version .. ' is loaded and initialized')
+      vim.health.info('Compiled features: ' .. table.concat(libgit2.features(), ', '))
     else
       vim.health.error(
         'libgit2 is enabled but not initialized',

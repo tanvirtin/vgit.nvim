@@ -24,19 +24,18 @@ function git_conflict.has_conflict(reponame, filename)
     return libgit2.error()
   end
 
-  local has_conflict = false
-  for stage = 1, 3 do
-    local entry = libgit2.cli.git_index_get_bypath(index_ptr[0], filename, stage)
-    if entry ~= nil then
-      has_conflict = true
-      break
-    end
-  end
+  local entries = ffi.new('const git_index_entry *[3]')
+  ret = libgit2.cli.git_index_conflict_get(entries, entries + 1, entries + 2, index_ptr[0], filename)
+  local _, err
+  if ret ~= 0 and ret ~= -3 then
+    _, err = libgit2.error()
+  end -- GIT_ENOTFOUND means no conflict
 
   libgit2.cli.git_index_free(index_ptr[0])
   libgit2.cli.git_repository_free(repo_ptr[0])
 
-  return has_conflict, nil
+  if err then return nil, err end
+  return ret == 0, nil
 end
 
 return git_conflict

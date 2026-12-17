@@ -20,22 +20,22 @@ function git_repo.discover(filepath, opts)
   local buf = ffi.new('git_buf')
   local ret = libgit2.cli.git_repository_discover(buf, filepath, 1, nil)
   if ret ~= 0 then
-    libgit2.cli.git_buf_free(buf)
+    libgit2.cli.git_buf_dispose(buf)
     return libgit2.error()
   end
 
-  if not buf.ptr then
-    libgit2.cli.git_buf_free(buf)
+  if buf.ptr == nil then
+    libgit2.cli.git_buf_dispose(buf)
     return nil, { '.git discovery failed' }
   end
 
   local dirname = ffi.string(buf.ptr)
   if not dirname then
-    libgit2.cli.git_buf_free(buf)
+    libgit2.cli.git_buf_dispose(buf)
     return nil, { '.git discovery failed' }
   end
 
-  libgit2.cli.git_buf_free(buf)
+  libgit2.cli.git_buf_dispose(buf)
 
   if git_dirname == true then return dirname end
 
@@ -74,14 +74,14 @@ function git_repo.ignores(reponame, filename)
 
   local repo_ptr = ffi.new('git_repository*[1]')
   local ret = libgit2.cli.git_repository_open_ext(repo_ptr, reponame, 1, nil)
-  if ret ~= 0 then return nil, libgit2.error() end
+  if ret ~= 0 then return libgit2.error() end
 
   local ignored_ptr = ffi.new('int[1]')
   ret = libgit2.cli.git_ignore_path_is_ignored(ignored_ptr, repo_ptr[0], filename)
 
   libgit2.cli.git_repository_free(repo_ptr[0])
 
-  if ret ~= 0 then return nil, libgit2.error() end
+  if ret ~= 0 then return libgit2.error() end
   return ignored_ptr[0] == 1
 end
 
@@ -94,7 +94,7 @@ function git_repo.has(reponame, filename, commit)
 
   local repo_ptr = ffi.new('git_repository*[1]')
   local ret = libgit2.cli.git_repository_open_ext(repo_ptr, reponame, 1, nil)
-  if ret ~= 0 then return nil, libgit2.error() end
+  if ret ~= 0 then return libgit2.error() end
 
   local index_ptr = ffi.new('git_index*[1]')
   ret = libgit2.cli.git_repository_index(index_ptr, repo_ptr[0])
@@ -112,7 +112,7 @@ function git_repo.has(reponame, filename, commit)
   ret = libgit2.cli.git_revparse_single(object_ptr, repo_ptr[0], commit)
   if ret ~= 0 then
     libgit2.cli.git_repository_free(repo_ptr[0])
-    return nil, libgit2.error()
+    return libgit2.error()
   end
 
   if libgit2.cli.git_object_type(object_ptr[0]) ~= 1 then
@@ -129,7 +129,7 @@ function git_repo.has(reponame, filename, commit)
     libgit2.cli.git_object_free(object_ptr[0])
     libgit2.cli.git_repository_free(repo_ptr[0])
 
-    return nil, libgit2.error()
+    return libgit2.error()
   end
 
   local entry_ptr = ffi.new('git_tree_entry*[1]')
