@@ -84,6 +84,40 @@ describe('gitcli:', function()
       assert.is_nil(code)
     end)
 
+    it('should kill a git process that outlives the timeout', function()
+      local dir = vim.fn.tempname()
+      vim.fn.mkdir(dir, 'p')
+      local pidfile = dir .. '/pid'
+      local wrapper = dir .. '/git-wrapper'
+      vim.fn.writefile({
+        '#!/bin/sh',
+        'echo $$ > "' .. pidfile .. '"',
+        'exec sleep 30',
+      }, wrapper)
+      vim.fn.setfperm(wrapper, 'rwx------')
+
+      local git_setting = require('vgit.settings.git')
+      local original_cmd = git_setting:get('cmd')
+      git_setting:set('cmd', wrapper)
+      local ok, result, err, code = pcall(gitcli.run, { '-C', repo:get_path(), 'status' }, { timeout = 1000 })
+      git_setting:set('cmd', original_cmd)
+
+      local lines = vim.fn.filereadable(pidfile) == 1 and vim.fn.readfile(pidfile) or {}
+      local pid = tonumber((lines[1] or ''):match('%d+'))
+      local gone = pid ~= nil and vim.wait(5000, function()
+        return vim.uv.kill(pid, 0) == nil
+      end, 20)
+      vim.fn.delete(dir, 'rf')
+
+      assert.is_true(ok)
+      assert.is_nil(result)
+      assert.is_not_nil(err)
+      assert.matches('timeout', err[1])
+      assert.is_nil(code)
+      assert.is_number(pid)
+      assert.is_true(gone, 'timed out git process should be killed')
+    end)
+
     it('should accept opts parameter', function()
       local result, err, code = gitcli.run({ '-C', repo:get_path(), 'status', '--short' }, { debug = false })
 

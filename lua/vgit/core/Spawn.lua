@@ -6,6 +6,7 @@ local Object = lazy('vgit.core.Object')
 local Spawn = Object:extend()
 
 Spawn.EOF_GRACE_MS = 2000
+Spawn.KILL_GRACE_MS = 2000
 
 function Spawn:constructor(spec)
   return {
@@ -14,6 +15,8 @@ function Spawn:constructor(spec)
     stderr_buffer = { parts = {} },
     _open = {},
     _finished = false,
+    _closing = false,
+    _close_callbacks = {},
   }
 end
 
@@ -46,17 +49,34 @@ function Spawn:flush(buffer, cb)
   buffer.parts = {}
 end
 
+function Spawn:_close_kill_timer()
+  if self._kill_timer and not self._kill_timer:is_closing() then self._kill_timer:close() end
+  self._kill_timer = nil
+end
+
+function Spawn:_invoke_close_callbacks()
+  local callbacks = self._close_callbacks
+  self._close_callbacks = {}
+  for _, callback in ipairs(callbacks) do
+    callback()
+  end
+end
+
 function Spawn:_finish_if_ready()
   if self._finished or not self._exit or next(self._open) then return end
 
   self._finished = true
 
+  self:_close_kill_timer()
+
   if self._grace and not self._grace:is_closing() then self._grace:close() end
+  self._grace = nil
 
   self:flush(self.stdout_buffer, self.spec.on_stdout)
   self:flush(self.stderr_buffer, self.spec.on_stderr)
 
   if self.spec.on_exit then self.spec.on_exit(self._exit.code, self._exit.signal) end
+  self:_invoke_close_callbacks()
 end
 
 function Spawn:_close_pipe(pipe)
@@ -74,7 +94,9 @@ end
 function Spawn:_on_exit(code, signal)
   self._exit = { code = code, signal = signal }
 
-  if not self._handle:is_closing() then self._handle:close() end
+  self:_close_kill_timer()
+
+  if self._handle and not self._handle:is_closing() then self._handle:close() end
 
   self:_finish_if_ready()
 
@@ -111,10 +133,46 @@ function Spawn:_fail(spawn_err, pipes)
     pipe:close()
   end
 
+  self._finished = true
+
   if spawn_err and self.spec.on_stderr then self.spec.on_stderr(tostring(spawn_err)) end
   if self.spec.on_exit then self.spec.on_exit(1, 0, spawn_err) end
+  self:_invoke_close_callbacks()
 
   return self
+end
+
+function Spawn:kill(signal)
+  if self._handle and not self._handle:is_closing() then self._handle:kill(signal or 15) end
+end
+
+function Spawn:is_closing()
+  return self._closing or self._finished or self._exit ~= nil or not self._handle or self._handle:is_closing()
+end
+
+function Spawn:close(callback)
+  if callback then
+    if self._finished then
+      callback()
+      return
+    end
+    self._close_callbacks[#self._close_callbacks + 1] = callback
+  end
+
+  if self._closing or self._finished then return end
+  self._closing = true
+
+  if self._exit or not self._handle or self._handle:is_closing() then
+    if not self._handle and not self._exit then self:_invoke_close_callbacks() end
+    return
+  end
+
+  self:kill(15)
+  self._kill_timer = vim.uv.new_timer()
+  self._kill_timer:start(Spawn.KILL_GRACE_MS, 0, function()
+    self:kill(9)
+    self:_close_kill_timer()
+  end)
 end
 
 function Spawn:start()

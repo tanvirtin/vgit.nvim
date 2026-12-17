@@ -399,4 +399,63 @@ describe('event:', function()
       eq(count, 0)
     end)
   end)
+
+  describe('watch', function()
+    it('should coalesce a burst of fs events into one VGitChange', function()
+      local dir = vim.fn.tempname()
+      vim.fn.mkdir(dir .. '/refs/heads', 'p')
+      local count = 0
+      local cleanup = event.custom_on('VGitChange', function()
+        count = count + 1
+      end)
+
+      event.watch(dir)
+      vim.wait(30, function()
+        return false
+      end, 5)
+      for i = 1, 10 do
+        vim.fn.writefile({ 'content' }, string.format('%s/refs/heads/branch%d', dir, i))
+      end
+
+      vim.wait(1000, function()
+        return count > 0
+      end, 10)
+      vim.wait(200, function()
+        return false
+      end, 10)
+
+      eq(count, 1)
+
+      cleanup()
+      event.reset()
+      vim.fn.delete(dir, 'rf')
+    end)
+
+    it('should stop a pending timer when close_handles runs', function()
+      local dir = vim.fn.tempname()
+      vim.fn.mkdir(dir, 'p')
+      local count = 0
+      local cleanup = event.custom_on('VGitChange', function()
+        count = count + 1
+      end)
+
+      event.watch(dir)
+      vim.wait(30, function()
+        return false
+      end, 5)
+      vim.fn.writefile({ 'content' }, dir .. '/index')
+      vim.wait(40, function()
+        return false
+      end, 5)
+      event.reset()
+      vim.wait(300, function()
+        return false
+      end, 10)
+
+      eq(count, 0)
+
+      cleanup()
+      vim.fn.delete(dir, 'rf')
+    end)
+  end)
 end)

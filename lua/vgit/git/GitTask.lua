@@ -15,6 +15,11 @@ function GitTask:is_done()
   return self._task:completed()
 end
 
+function GitTask:close()
+  if type(self._task.close) == 'function' then self._task:close() end
+  return self
+end
+
 function GitTask:wait()
   return self._resolve(self._task)
 end

@@ -229,6 +229,44 @@ describe('git_repo:', function()
       eq(has, false)
     end)
 
+    it('should handle filenames that start with a dash', function()
+      test_repo.write_file(repo .. '/-x', { 'dash' })
+      test_repo.stage(repo, './-x')
+      test_repo.create_commit(repo, { message = 'Add dash file' })
+
+      local has, err = git_repo.has(repo, '-x', 'HEAD')
+
+      assert(not err)
+      eq(has, true)
+    end)
+
+    it('should distinguish a staged addition from a file in HEAD', function()
+      test_repo.write_file(repo .. '/added.txt', { 'new' })
+      test_repo.stage(repo, 'added.txt')
+
+      local in_head, head_err = git_repo.has(repo, 'added.txt', 'HEAD')
+      local in_index, index_err = git_repo.has(repo, 'added.txt', 'index')
+
+      assert(not head_err)
+      assert(not index_err)
+      eq(in_head, false)
+      eq(in_index, true)
+    end)
+
+    it('should check the file against the given commit', function()
+      local first_commit = test_repo.get_head_commit(repo)
+      vim.fn.delete(repo .. '/file1.txt')
+      test_repo.create_commit(repo, { message = 'Remove file1' })
+
+      local has_first, first_err = git_repo.has(repo, 'file1.txt', first_commit)
+      local has_head, head_err = git_repo.has(repo, 'file1.txt', 'HEAD')
+
+      assert(not first_err)
+      assert(not head_err)
+      eq(has_first, true)
+      eq(has_head, false)
+    end)
+
     it('should work with files in subdirectories', function()
       test_repo.write_file(repo .. '/subdir/nested.txt', { 'nested' })
       test_repo.stage(repo, 'subdir/nested.txt')
@@ -410,6 +448,15 @@ describe('git_repo:', function()
       local _, err = git_repo.reset(repo, 'file1.txt')
 
       assert(not err)
+    end)
+
+    it('should return checkout errors without cleaning', function()
+      test_repo.write_file(repo .. '/untracked.txt', { 'untracked' })
+
+      local _, err = git_repo.reset(repo, 'untracked.txt')
+
+      assert.is_not_nil(err)
+      eq(vim.fn.filereadable(repo .. '/untracked.txt'), 1)
     end)
 
     it('should handle subdirectory files', function()

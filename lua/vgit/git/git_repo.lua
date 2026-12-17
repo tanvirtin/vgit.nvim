@@ -103,10 +103,16 @@ function git_repo.has(reponame, filename, commit)
   if not filename then return nil, { 'filename is required' } end
 
   commit = commit or 'HEAD'
-  if commit == 'index' then commit = ':' end
 
-  local result, err =
-    GitQueryBuilder(reponame):raw_args('--no-pager', 'ls-files', '--exclude-standard', commit, filename):execute()
+  local result, err
+  if commit == 'index' then
+    result, err =
+      GitQueryBuilder(reponame):raw_args('--no-pager', 'ls-files', '--exclude-standard', '--', filename):execute()
+  else
+    result, err = GitQueryBuilder(reponame)
+      :raw_args('--no-pager', 'ls-tree', '--name-only', '--end-of-options', commit, '--', filename)
+      :execute()
+  end
 
   if err then return nil, err end
   return #result > 0, nil
@@ -132,7 +138,8 @@ end
 function git_repo.reset(reponame, filename)
   if not reponame then return nil, { 'reponame is required' } end
 
-  GitQueryBuilder(reponame):raw_args('--no-pager', 'checkout', '-q', '--', filename or '.'):execute()
+  local _, err = GitQueryBuilder(reponame):raw_args('--no-pager', 'checkout', '-q', '--', filename or '.'):execute()
+  if err then return nil, err end
 
   return GitQueryBuilder(reponame):raw_args('--no-pager', 'clean', '-fd', '--', filename or '.'):execute()
 end

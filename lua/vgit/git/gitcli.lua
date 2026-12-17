@@ -113,7 +113,10 @@ function gitcli.start(args, opts)
 
   return GitTask(gitcli.task(args, opts), function(task)
     local ok, result, err, code = task:pwait(opts.timeout)
-    if not ok then return nil, gitcli._build_wait_failure(args, result), nil end
+    if not ok then
+      if type(task.close) == 'function' then task:close() end
+      return nil, gitcli._build_wait_failure(args, result), nil
+    end
 
     return result, err, code
   end)

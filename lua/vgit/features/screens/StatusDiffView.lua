@@ -641,7 +641,12 @@ function StatusDiffView:reset_entry()
     end
   end
 
-  local _, reset_err = repo:reset(filename)
+  local _, reset_err
+  if status_value == '??' or (entry_type == 'staged' and status_value:sub(1, 1) == 'A') then
+    _, reset_err = repo:working_tree():clean(filename)
+  else
+    _, reset_err = repo:reset(filename)
+  end
   if reset_err then
     console.error('Failed to reset file: ' .. (reset_err[1] or tostring(reset_err)))
     return

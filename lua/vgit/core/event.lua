@@ -7,21 +7,32 @@ local utils_math = lazy('vgit.core.utils.math')
 local _is_registered = false
 local _augroup_created = false
 local _dir_watcher_registered = false
-local _handles = {}
+local _watchers = {}
+local WATCH_DEBOUNCE_MS = 100
 -- Re-entrancy guards for event.emit, keyed by event name (see event.emit).
 local _emitting = {}
 local _pending = {}
 
 local function close_handles()
-  for _, handle in pairs(_handles) do
-    pcall(function()
-      handle:stop()
-    end)
-    pcall(function()
-      handle:close()
-    end)
+  for _, state in pairs(_watchers) do
+    for _, handle in pairs(state.handles) do
+      pcall(function()
+        handle:stop()
+      end)
+      pcall(function()
+        handle:close()
+      end)
+    end
+    if state.timer then
+      pcall(function()
+        state.timer:stop()
+      end)
+      pcall(function()
+        state.timer:close()
+      end)
+    end
   end
-  _handles = {}
+  _watchers = {}
 end
 
 local function ensure_augroup()
@@ -279,28 +290,70 @@ function event.debounce_trailing_async(fn, ms)
   return event.debounce_trailing(event.async(fn), ms)
 end
 
-function event.watch(git_dirname)
-  if not git_dirname or _handles[git_dirname] then return end
+function event._schedule_change(git_dirname, state)
+  local timer = state.timer
+  if timer and not timer:is_closing() then
+    timer:stop()
+  else
+    timer = vim.uv.new_timer()
+    if not timer then return end
+    state.timer = timer
+  end
 
+  timer:start(WATCH_DEBOUNCE_MS, 0, function()
+    if not timer:is_closing() then timer:close() end
+    if state.timer == timer then state.timer = nil end
+    if _watchers[git_dirname] ~= state then return end
+
+    vim.schedule(function()
+      if _watchers[git_dirname] ~= state then return end
+      event.emit('VGitChange', { git_dir = git_dirname })
+    end)
+  end)
+end
+
+function event._watch_path(path, git_dirname, state)
   local handle = vim.uv.new_fs_event()
-  if not handle then return end
+  if not handle then return false end
 
-  local ok = handle:start(git_dirname, {}, function(err, filename)
+  local ok = handle:start(path, {}, function(err, filename)
     if err then return end
     if not filename then return end
     if filename:match('index%.lock$') then return end
 
-    vim.schedule(function()
-      event.emit('VGitChange', { git_dir = git_dirname })
-    end)
+    event._schedule_change(git_dirname, state)
   end)
 
   if not ok then
     handle:close()
-    return
+    return false
   end
 
-  _handles[git_dirname] = handle
+  table.insert(state.handles, handle)
+  return true
+end
+
+function event.watch(git_dirname)
+  if not git_dirname or _watchers[git_dirname] then return end
+
+  local state = { handles = {}, timer = nil }
+  local paths = { git_dirname }
+  local refs_heads = git_dirname .. '/refs/heads'
+  local refs = git_dirname .. '/refs'
+
+  if vim.uv.fs_stat(refs_heads) then
+    table.insert(paths, refs_heads)
+  elseif vim.uv.fs_stat(refs) then
+    table.insert(paths, refs)
+  end
+
+  for _, path in ipairs(paths) do
+    event._watch_path(path, git_dirname, state)
+  end
+
+  if #state.handles == 0 then return end
+
+  _watchers[git_dirname] = state
 end
 
 local function _start_watcher()
