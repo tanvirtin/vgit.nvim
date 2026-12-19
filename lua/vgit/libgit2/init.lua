@@ -6,16 +6,16 @@ local lazy = require('vgit.core.lazy')
 local event = lazy('vgit.core.event')
 local libgit2_setting = lazy('vgit.settings.libgit2')
 
-local LIBGIT2_VERSION = {
-  major = 1,
-  minor = 9,
-}
+local LIBGIT2_MAJOR = 1
 
 local _defined = false
 
 local libgit2 = {
   cli = {},
   initialized = false,
+  load_error = nil,
+  library_path = nil,
+  version = nil,
 }
 
 function libgit2.cdefine()
@@ -113,14 +113,24 @@ function libgit2.shutdown()
   local ret = libgit2.cli.git_libgit2_shutdown()
   if ret < 0 then return libgit2.error() end
 
-  if ret == 0 then libgit2.initialized = false end
+  if ret == 0 then
+    libgit2.initialized = false
+    libgit2.cli = {}
+  end
 
   return true
 end
 
 function libgit2._fail_load(path, reason)
   libgit2.cli = {}
-  return nil, { string.format('could not load libgit2 from %s: %s', path, tostring(reason)) }
+  libgit2.load_error = string.format('could not load libgit2 from %s: %s', path, tostring(reason))
+  return nil, { libgit2.load_error }
+end
+
+function libgit2._fail_path(path)
+  libgit2.cli = {}
+  libgit2.load_error = 'libgit2 library not found at: ' .. path
+  return nil, { libgit2.load_error }
 end
 
 function libgit2._load_library(path)
@@ -149,16 +159,8 @@ function libgit2._verify_version()
   end)
   if not ok then return nil, err end
 
-  if major[0] ~= LIBGIT2_VERSION.major or minor[0] ~= LIBGIT2_VERSION.minor then
-    return nil,
-      string.format(
-        'expected version %d.%d.x, found %d.%d.%d',
-        LIBGIT2_VERSION.major,
-        LIBGIT2_VERSION.minor,
-        major[0],
-        minor[0],
-        rev[0]
-      )
+  if major[0] ~= LIBGIT2_MAJOR then
+    return nil, string.format('expected libgit2 %d.x, found %d.%d.%d', LIBGIT2_MAJOR, major[0], minor[0], rev[0])
   end
 
   return true, string.format('%d.%d.%d', major[0], minor[0], rev[0])
@@ -185,8 +187,14 @@ function libgit2.features()
   for i, name in ipairs(names) do
     local flag = bit.lshift(1, i - 1)
     if bit.band(flags, flag) ~= 0 then
-      local backend = libgit2.cli.git_libgit2_feature_backend(flag)
-      features[#features + 1] = backend ~= nil and name .. '=' .. ffi.string(backend) or name
+      local ok, backend = pcall(function()
+        return libgit2.cli.git_libgit2_feature_backend(flag)
+      end)
+      if ok and backend ~= nil then
+        features[#features + 1] = name .. '=' .. ffi.string(backend)
+      else
+        features[#features + 1] = name
+      end
     end
   end
   return features
@@ -206,29 +214,127 @@ function libgit2._start_library()
   return true
 end
 
+local function library_extension()
+  if jit.os == 'OSX' or jit.os == 'Darwin' then return 'dylib' end
+  if jit.os == 'Windows' then return 'dll' end
+  return 'so'
+end
+
+local function add_candidate(candidates, seen, path)
+  if not path or path == '' or seen[path] then return end
+  seen[path] = true
+  candidates[#candidates + 1] = path
+end
+
+local function add_library_dir(candidates, seen, dir, extension)
+  if not dir or dir == '' then return end
+  dir = dir:gsub('/+$', '')
+  local unversioned = dir .. '/libgit2.' .. extension
+  if vim.fn.filereadable(unversioned) == 1 then add_candidate(candidates, seen, unversioned) end
+  local matches = vim.fn.glob(dir .. '/libgit2.' .. extension .. '.*', false, true)
+  table.sort(matches)
+  for _, match in ipairs(matches) do
+    if vim.fn.filereadable(match) == 1 then add_candidate(candidates, seen, match) end
+  end
+end
+
+function libgit2._library_candidates()
+  local candidates = {}
+  local seen = {}
+
+  add_candidate(candidates, seen, 'git2')
+  add_candidate(candidates, seen, 'libgit2')
+
+  local dirs = {}
+  local function add_dir(dir)
+    if dir and dir ~= '' then dirs[#dirs + 1] = dir end
+  end
+
+  if vim.fn.executable('pkg-config') == 1 then
+    local out = vim.fn.systemlist({ 'pkg-config', '--variable=libdir', 'libgit2' })
+    if vim.v.shell_error == 0 and out[1] then add_dir(out[1]) end
+  end
+
+  add_dir('/opt/homebrew/opt/libgit2/lib')
+  add_dir('/opt/homebrew/lib')
+  add_dir('/usr/local/opt/libgit2/lib')
+  add_dir('/usr/local/lib')
+  add_dir('/usr/lib')
+  add_dir('/usr/lib64')
+  add_dir('/usr/lib/aarch64-linux-gnu')
+  add_dir('/usr/lib/x86_64-linux-gnu')
+
+  local extension = library_extension()
+  for _, dir in ipairs(dirs) do
+    add_library_dir(candidates, seen, dir, extension)
+  end
+
+  return candidates
+end
+
+local function configured_path(path)
+  if type(path) == 'string' and path ~= '' then return path, true end
+
+  local setting_path = libgit2_setting:get('path')
+  if type(setting_path) == 'string' and setting_path ~= '' then return setting_path, true end
+
+  local env_path = vim.env.VGIT_LIBGIT2_PATH
+  if type(env_path) == 'string' and env_path ~= '' then return env_path, true end
+
+  return nil, false
+end
+
 function libgit2.register_module(path)
   if not libgit2_setting:get('enabled') then return false end
-
-  path = path or libgit2_setting:get('path')
-  if not path then return nil, { 'path is required' } end
-
   if libgit2.initialized then return nil, { 'already initialized' } end
-  if vim.fn.filereadable(path) == 0 then return nil, { 'libgit2.dylib not found at: ' .. path } end
 
-  local ok, err = libgit2._load_library(path)
-  if not ok then return libgit2._fail_load(path, err) end
+  libgit2.load_error = nil
 
-  ok, err = libgit2._define_library()
-  if not ok then return libgit2._fail_load(path, err) end
+  local configured, explicit = configured_path(path)
+  local loaded_path
+
+  if explicit then
+    if vim.fn.filereadable(configured) == 0 then return libgit2._fail_path(configured) end
+
+    local ok, err = libgit2._load_library(configured)
+    if not ok then return libgit2._fail_load(configured, err) end
+    loaded_path = configured
+  else
+    local last_path, last_err
+    for _, candidate in ipairs(libgit2._library_candidates()) do
+      local is_file = candidate:find('[/\\]') ~= nil
+      if not is_file or vim.fn.filereadable(candidate) == 1 then
+        local ok, err = libgit2._load_library(candidate)
+        if ok then
+          loaded_path = candidate
+          break
+        end
+        last_path, last_err = candidate, err
+      end
+    end
+
+    if not loaded_path then
+      return libgit2._fail_load(last_path or 'system library path', last_err or 'library not found')
+    end
+  end
+
+  local ok, err = libgit2._define_library()
+  if not ok then return libgit2._fail_load(loaded_path, err) end
 
   local verified, version = libgit2._verify_version()
-  if not verified then return libgit2._fail_load(path, version) end
+  if not verified then return libgit2._fail_load(loaded_path, version) end
+
   ok, err = libgit2._start_library()
-  if not ok then return libgit2._fail_load(path, err) end
+  if not ok then return libgit2._fail_load(loaded_path, err) end
 
   libgit2.version = version
+  libgit2.library_path = loaded_path
   libgit2.initialized = true
-  event.on('VimLeavePre', libgit2.shutdown)
+
+  if not libgit2._shutdown_registered then
+    libgit2._shutdown_registered = true
+    event.on('VimLeavePre', libgit2.shutdown)
+  end
 
   return true
 end

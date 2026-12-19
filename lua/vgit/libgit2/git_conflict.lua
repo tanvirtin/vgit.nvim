@@ -14,27 +14,29 @@ function git_conflict.has_conflict(reponame, filename)
   if not filename then return nil, { 'filename is required' } end
 
   local repo_ptr = ffi.new('git_repository*[1]')
-  local ret = libgit2.cli.git_repository_open(repo_ptr, reponame)
+  local ret = libgit2.cli.git_repository_open_ext(repo_ptr, reponame, 1, nil)
   if ret ~= 0 then return libgit2.error() end
 
   local index_ptr = ffi.new('git_index*[1]')
   ret = libgit2.cli.git_repository_index(index_ptr, repo_ptr[0])
   if ret ~= 0 then
+    local _, index_err = libgit2.error()
     libgit2.cli.git_repository_free(repo_ptr[0])
-    return libgit2.error()
+    return nil, index_err
   end
 
   local entries = ffi.new('const git_index_entry *[3]')
   ret = libgit2.cli.git_index_conflict_get(entries, entries + 1, entries + 2, index_ptr[0], filename)
-  local _, err
+  local lookup_err
   if ret ~= 0 and ret ~= -3 then
-    _, err = libgit2.error()
+    local _, lib_err = libgit2.error()
+    lookup_err = lib_err
   end -- GIT_ENOTFOUND means no conflict
 
   libgit2.cli.git_index_free(index_ptr[0])
   libgit2.cli.git_repository_free(repo_ptr[0])
 
-  if err then return nil, err end
+  if lookup_err then return nil, lookup_err end
   return ret == 0, nil
 end
 

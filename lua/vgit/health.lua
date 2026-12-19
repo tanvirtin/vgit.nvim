@@ -68,21 +68,16 @@ health.check = function()
     vim.health.info('libgit2 integration is disabled')
   else
     local libgit2 = require('vgit.libgit2')
-    local libgit2_path = libgit2_setting:get('path')
-    vim.health.info('libgit2 path: ' .. libgit2_path)
-    if libgit2_path == '' or vim.fn.filereadable(libgit2_path) == 0 then
-      vim.health.error(
-        'libgit2 library not found at: ' .. libgit2_path,
-        { 'Set the correct path to libgit2.dylib/libgit2.so in your vgit configuration' }
-      )
-    elseif libgit2.initialized then
+    if libgit2.initialized then
       vim.health.ok('libgit2 ' .. libgit2.version .. ' is loaded and initialized')
-      vim.health.info('Compiled features: ' .. table.concat(libgit2.features(), ', '))
+      if libgit2.library_path then vim.health.info('Library: ' .. libgit2.library_path) end
+      local features = libgit2.features()
+      if #features > 0 then vim.health.info('Compiled features: ' .. table.concat(features, ', ')) end
     else
-      vim.health.error(
-        'libgit2 is enabled but not initialized',
-        { 'Ensure the libgit2 path points to a valid libgit2 shared library' }
-      )
+      vim.health.error(libgit2.load_error or 'libgit2 is enabled but not initialized', {
+        'Set libgit2.path or VGIT_LIBGIT2_PATH to a valid libgit2 shared library',
+        'Leave libgit2.path empty to auto-detect libgit2',
+      })
     end
   end
 end
