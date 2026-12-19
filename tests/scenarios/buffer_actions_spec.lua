@@ -116,6 +116,21 @@ describe('scenario: conflicts', function()
     expect = { git_status = 'M  f.txt' },
   })
 
+  scenario.flow('conflict diagnostics are restored after resolution', {
+    files = { ['f.txt'] = { 'base' } },
+    conflict = conflict,
+    config = { settings = { scene = { disable_diagnostics = true } } },
+    steps = concat(open_file('f.txt', 2), {
+      { settle = 600 },
+      { cmd = 'lua print("diagnostics " .. tostring(vim.diagnostic.is_enabled({bufnr=0})))' },
+      { await_text = 'diagnostics false' },
+      { cmd = vgit('buffer_conflict_accept_current()') },
+      { settle = 400 },
+      { cmd = 'lua print("diagnostics " .. tostring(vim.diagnostic.is_enabled({bufnr=0})))' },
+      { await_text = 'diagnostics true' },
+    }),
+  })
+
   scenario.flow('accept current keeps our side of the conflict', {
     files = { ['f.txt'] = { 'base' } },
     conflict = conflict,

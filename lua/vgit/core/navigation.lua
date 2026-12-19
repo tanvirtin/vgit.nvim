@@ -89,6 +89,10 @@ function navigation.get_mark_index(marks, lnum)
   return #marks, #marks
 end
 
+function navigation.is_normal_mode()
+  return vim.fn.mode() == 'n'
+end
+
 function navigation.get_current_lnum()
   return Window(0):get_lnum()
 end
@@ -114,6 +118,14 @@ function navigation.open_file(filename, lnum, scroll)
 
     if scroll then window:scroll_to(scroll) end
   end
+end
+
+function navigation.open_url(url)
+  return vim.ui.open(url)
+end
+
+function navigation.copy_url(url)
+  vim.fn.setreg(vim.fn.has('clipboard') == 1 and '+' or '"', url)
 end
 
 return navigation

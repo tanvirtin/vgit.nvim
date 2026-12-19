@@ -111,10 +111,7 @@ function CommitPickerView:_on_search(query)
   sc:set_loading(true)
 
   event.async(function()
-    local commits, err = self._repo:log_search({
-      grep = self._search_query,
-      pagination = { count = 100, skip = 0 },
-    })
+    local commits, err = self._history:search_page(self._search_query, 100, 0)
 
     vim.schedule(function()
       if not sc:is_mounted() then return end
@@ -161,10 +158,7 @@ function CommitPickerView:_on_load_more()
     return self:_build_items(new_commits)
   end
 
-  local commits, err = self._repo:log_search({
-    grep = self._search_query,
-    pagination = { count = 100, skip = self._search_skip },
-  })
+  local commits, err = self._history:search_page(self._search_query, 100, self._search_skip)
 
   if err then
     console.debug.error(err)

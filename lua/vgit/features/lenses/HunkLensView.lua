@@ -1,15 +1,16 @@
 local lazy = require('vgit.core.lazy')
 
-local keymap = lazy('vgit.core.keymap')
 local View = lazy('vgit.ui.View')
 local event = lazy('vgit.core.event')
+local keymap = lazy('vgit.core.keymap')
+local Window = lazy('vgit.core.Window')
 local console = lazy('vgit.core.console')
-local LayoutBounds = lazy('vgit.ui.layout.LayoutBounds')
+local Hunks = lazy('vgit.features.buffer.Hunks')
+local hunks_setting = lazy('vgit.settings.hunks')
 local LayoutSpec = lazy('vgit.ui.layout.LayoutSpec')
+local LayoutBounds = lazy('vgit.ui.layout.LayoutBounds')
 local hunk_lens_setting = lazy('vgit.settings.hunk_lens')
 local BorderComponent = lazy('vgit.ui.components.BorderComponent')
-local hunks_setting = lazy('vgit.settings.hunks')
-local Hunks = lazy('vgit.features.buffer.Hunks')
 
 local HunkLensView = View:extend()
 
@@ -39,9 +40,9 @@ function HunkLensView:jump_to_hunk()
   self:destroy()
   event.await()
 
-  if not source_window or not vim.api.nvim_win_is_valid(source_window) then return false end
-  vim.api.nvim_set_current_win(source_window)
-  vim.api.nvim_win_set_cursor(source_window, { math.max(mark.top_relative or 1, 1), 0 })
+  if not source_window or not source_window:is_valid() then return false end
+  source_window:focus()
+  source_window:set_cursor({ math.max(mark.top_relative or 1, 1), 0 })
   return true
 end
 
@@ -122,7 +123,7 @@ function HunkLensView:create(data)
   end
 
   local layout_type = data.layout_type or 'unified'
-  self._source_window = vim.api.nvim_get_current_win()
+  self._source_window = Window.get_current()
 
   local border_lines = 2
   local target_mark = data.diff.marks[data.target_hunk_index]

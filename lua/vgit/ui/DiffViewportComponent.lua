@@ -1,10 +1,20 @@
 local lazy = require('vgit.core.lazy')
 
+local scene_setting = lazy('vgit.settings.scene')
 local ViewportComponent = lazy('vgit.ui.ViewportComponent')
 
 local DiffViewportComponent = ViewportComponent:extend()
 
+function DiffViewportComponent:get_statuscolumn()
+  return '%#CursorLineNr#%{v:lnum == line(".") && v:virtnum == 0 ? ">" : " "}'
+end
+
 function DiffViewportComponent:on_mount()
+  if scene_setting:get('disable_diagnostics') then
+    self:with_element(function(el)
+      el:get_buffer():disable_diagnostics()
+    end)
+  end
   self:render()
   self:_ensure_renderer_attached()
 end

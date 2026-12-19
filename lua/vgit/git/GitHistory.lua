@@ -14,6 +14,7 @@ function GitHistory:constructor(repository, opts)
     ['$_repo_path'] = repository:get_path(),
     ['$_count'] = opts.count,
     ['$_path'] = opts.path,
+    ['$_range'] = opts.range,
     ['$_name_status'] = opts.name_status,
     ['$_skip'] = opts.skip or 0,
     _commits = nil,
@@ -22,20 +23,23 @@ function GitHistory:constructor(repository, opts)
   return history
 end
 
+function GitHistory:_list_commits(count, skip, query)
+  return git_log.list(self._repo_path, {
+    filename = self._path,
+    range = self._range,
+    name_status = self._name_status,
+    pagination = count and { count = count, skip = skip } or nil,
+    grep = query,
+  })
+end
+
+function GitHistory:search_page(query, count, skip)
+  return self:_list_commits(count, skip or 0, query)
+end
+
 function GitHistory:commits()
   if not self._commits then
-    local pagination = nil
-    if self._count then pagination = {
-      count = self._count,
-      skip = self._skip,
-    } end
-
-    local logs, err = git_log.list(self._repo_path, {
-      filename = self._path,
-      pagination = pagination,
-      name_status = self._name_status,
-    })
-
+    local logs, err = self:_list_commits(self._count, self._skip)
     if err then return nil, err end
     self._commits = logs
   end
@@ -159,9 +163,11 @@ end
 
 function GitHistory:iter()
   local commits, _ = self:commits()
-  if not commits then return function()
-    return nil
-  end end
+  if not commits then
+    return function()
+      return nil
+    end
+  end
 
   local i = 0
   return function()
@@ -177,17 +183,7 @@ function GitHistory:load_more(additional_count)
   local current_count = 0
   if self._commits then current_count = #self._commits end
 
-  local pagination = {
-    count = additional_count,
-    skip = current_count,
-  }
-
-  local logs, err = git_log.list(self._repo_path, {
-    filename = self._path,
-    pagination = pagination,
-    name_status = self._name_status,
-  })
-
+  local logs, err = self:_list_commits(additional_count, current_count)
   if err then return nil, err end
 
   if not self._commits then self._commits = {} end

@@ -97,8 +97,20 @@ Enable live blame annotations directly in your editor to see the author and comm
 **Installation**
 ---
 
-> [!NOTE]
-> Package managers with lazy loading is necessary for installation.
+Load VGit at startup and call setup once. Lazy loading is optional.
+
+Using [vim-plug](https://github.com/junegunn/vim-plug) in `init.vim`
+
+```vim
+call plug#begin()
+Plug 'nvim-tree/nvim-web-devicons'
+Plug 'tanvirtin/vgit.nvim'
+call plug#end()
+
+lua require('vgit').setup()
+```
+
+Run `:PlugInstall` and restart Neovim.
 
 Using [packer.nvim](https://github.com/wbthomason/packer.nvim)
 
@@ -106,8 +118,6 @@ Using [packer.nvim](https://github.com/wbthomason/packer.nvim)
 use {
   'tanvirtin/vgit.nvim',
   requires = { 'nvim-tree/nvim-web-devicons' },
-  -- Lazy loading on 'VimEnter' event is necessary.
-  event = 'VimEnter',
   config = function() require("vgit").setup() end,
 }
 ```
@@ -118,8 +128,6 @@ Using [lazy.nvim](https://github.com/folke/lazy.nvim)
 {
   'tanvirtin/vgit.nvim',
   dependencies = { 'nvim-tree/nvim-web-devicons' },
-  -- Lazy loading on 'VimEnter' event is necessary.
-  event = 'VimEnter',
   config = function() require("vgit").setup() end,
 }
 ```
@@ -226,7 +234,7 @@ require('vgit').setup({
     },
     live_blame = {
       enabled = true,
-      debounce_ms = 200,
+      debounce_ms = 200, -- Idle time after cursor movement, independent of updatetime
       format = function(blame, git_config)
         local author = blame.author
         if git_config['user.name'] == author then author = 'You' end
@@ -244,12 +252,14 @@ require('vgit').setup({
       algorithm = 'myers', -- passed to git diff --diff-algorithm
     },
     scene = {
+      disable_diagnostics = false, -- Hide diagnostics in diff buffers and while conflict markers remain
       diff_preference = 'unified', -- unified or split
       keymaps = {
         quit = '<esc>'
       }
     },
     hunks = {
+      confirm_reset = true, -- Prompt before discarding a single hunk in diff views
       keymaps = {
         down = '<C-j>',
         up = '<C-k>',
@@ -527,8 +537,13 @@ set statusline+=%{exists('b:vgit_status')?printf('+%d\ ~%d\ -%d',b:vgit_status.a
 | `:VGit blame [--screen] [<file>] [<line>]` | Blame of the line under the cursor; `<enter>` opens its commit. `--screen` opens the whole file's blame. |
 | `:VGit log [--buffer \| <file>]` | Searchable history of the current branch; mark commits with `<Tab>` to open them together. With a file, every revision of that file in one view. |
 | `:VGit show [<commit>...] [-- <files>]` | The changes of one or more commits (default `HEAD`), optionally only `<files>`. |
-| `:VGit commit` | Write a commit message for the staged changes. |
+| `:VGit commit` | Commit staged changes with `:write` or `<C-s>`. |
 | `:VGit stash [add \| apply [n] \| pop [n] \| drop [n] \| clear]` | Opens the stash view, or runs the stash action directly. In the view, `<Esc>` leaves the search, `j`/`k` pick a stash, and `a`/`p`/`d`/`D` apply, pop, drop or clear. |
+| `:10,20VGit blame` | Show blame for the selected lines. |
+| `:10,20VGit log` | List commits that changed those lines using `git log -L`. |
+| `:VGit link [copy \| open] [remote]` | Copy or open a GitHub.com or GitLab.com link to the current line or range at HEAD. Defaults to `origin`. |
+| `:VGit remote [list]` | List remote names. Use `add NAME URL`, `rename OLD NEW` or `remove NAME` to manage them. |
+| `:VGit remote fetch \| pull \| push [remote] [refspec]` | Exchange changes with a remote, for example `:VGit remote fetch origin`. |
 | `:VGit branch` | Branches of the repository. |
 | `:VGit worktree [add <path> [<branch>] \| remove <path> \| switch <path>]` | Worktrees of the repository. |
 | `:VGit debug on \| off \| status \| open` | Debug logging. |

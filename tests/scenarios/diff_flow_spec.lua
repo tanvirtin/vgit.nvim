@@ -18,6 +18,19 @@ local function open_file_diff(s, repo)
 end
 
 describe('scenario: file diff flows', function()
+  scenario.test('discard a hunk without prompting when configured', {
+    config = { settings = { hunks = { confirm_reset = false }, scene = { disable_diagnostics = true } } },
+  }, function(s)
+    local main = s.world:repo('main', { ['file.txt'] = { 'base' } })
+    s.world:write(main .. '/file.txt', { 'changed' })
+    open_file_diff(s, main)
+    s.editor:cmd('lua print("diagnostics " .. tostring(vim.diagnostic.is_enabled({bufnr=0})))')
+    s.editor:await_text('diagnostics false')
+    s.editor:keys('<leader>r')
+    s.editor:settle()
+    assert.are.same('', s.world:git(main, 'status', '--porcelain'))
+  end)
+
   scenario.test('stage only the hunk under the cursor with <leader>s', function(s)
     local main = s.world:repo('main', { ['file.txt'] = base_lines() })
     local changed = base_lines()

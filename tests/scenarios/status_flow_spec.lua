@@ -58,6 +58,21 @@ describe('scenario: status flows', function()
     assert.are.same('', s.world:git(main, 'status', '--porcelain'))
   end)
 
+  scenario.test('commit through the commit buffer with :write', function(s)
+    local main = s.world:repo('main', { ['file.txt'] = { 'base' } })
+    s.world:write(main .. '/file.txt', { 'changed' })
+    s.world:git(main, 'add', 'file.txt')
+
+    open_status(s, main)
+    s.editor:keys('C')
+    s.editor:await_filetype('gitcommit')
+    s.editor:keys('scenario commit<Esc>:write<CR>')
+    s.editor:settle()
+
+    assert.are.same('scenario commit', s.world:git(main, 'log', '-1', '--format=%s'))
+    assert.are.same('', s.world:git(main, 'status', '--porcelain'))
+  end)
+
   scenario.test('stash everything with n', function(s)
     local main = s.world:repo('main', { ['file.txt'] = { 'base' } })
     s.world:write(main .. '/file.txt', { 'changed' })

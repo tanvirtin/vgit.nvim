@@ -54,6 +54,7 @@ function Window:open(buffer, opts)
 
   if mode == 'screen' or mode == 'split' then return Window.open_screen(buffer, opts) end
 
+  opts.border = opts.border or 'none'
   local win_id = vim.api.nvim_open_win(buffer.bufnr, focus ~= nil and focus or false, opts)
 
   return Window(win_id)

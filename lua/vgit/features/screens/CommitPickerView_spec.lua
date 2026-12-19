@@ -6,7 +6,6 @@ package.loaded['vgit.ui.components.SearchComponent'] = nil
 package.loaded['vgit.ui.View'] = nil
 package.loaded['vgit.ui.Layout'] = nil
 package.loaded['vgit.core.event'] = nil
-package.loaded['vgit.git.git_log'] = nil
 package.loaded['vgit.git.GitTree'] = nil
 package.loaded['vgit.settings.scene'] = nil
 package.loaded['vgit.ui.display_service'] = nil
@@ -85,13 +84,7 @@ package.loaded['vgit.core.event'] = {
   end,
 }
 
-local git_log_calls = {}
-package.loaded['vgit.git.git_log'] = {
-  list = function(repo_path, opts)
-    git_log_calls[#git_log_calls + 1] = { repo_path = repo_path, opts = opts }
-    return {}, nil
-  end,
-}
+local search_calls = {}
 
 local mounted_props = nil
 local close_called = false
@@ -161,10 +154,6 @@ end
 local function make_mock_repo_for_data(overrides)
   overrides = overrides or {}
   return {
-    log_search = overrides.log_search or function(_, opts)
-      git_log_calls[#git_log_calls + 1] = { repo_path = overrides.repo_path or '/tmp/test-repo', opts = opts }
-      return {}, nil
-    end,
     tree = overrides.tree or function(_, commit_ref)
       return {
         commit = function()
@@ -183,6 +172,10 @@ local function make_data(overrides)
   return {
     commits = overrides.commits or { make_commit() },
     history = overrides.history or {
+      search_page = function(_, query, count, skip)
+        search_calls[#search_calls + 1] = { query = query, count = count, skip = skip }
+        return {}, nil
+      end,
       load_more = function()
         return {}, nil
       end,
@@ -206,7 +199,7 @@ describe('CommitPickerView:', function()
     set_items_called_with = nil
     view_render_called = false
     view_render_config = nil
-    git_log_calls = {}
+    search_calls = {}
   end)
 
   describe('constructor', function()
@@ -323,17 +316,16 @@ describe('CommitPickerView:', function()
       eq(1, #set_items_called_with)
     end)
 
-    it('should call git_log.list with grep when query is non-empty', function()
+    it('should request the first history page for a non-empty query', function()
       local view = CommitPickerView()
       view:create(make_data({ repo_path = '/tmp/repo' }))
 
       view:_on_search('fix bug')
 
-      eq(1, #git_log_calls)
-      eq('/tmp/repo', git_log_calls[1].repo_path)
-      eq('fix bug', git_log_calls[1].opts.grep)
-      eq(100, git_log_calls[1].opts.pagination.count)
-      eq(0, git_log_calls[1].opts.pagination.skip)
+      eq(1, #search_calls)
+      eq('fix bug', search_calls[1].query)
+      eq(100, search_calls[1].count)
+      eq(0, search_calls[1].skip)
     end)
 
     it('should increment search version to cancel stale results', function()
@@ -402,13 +394,13 @@ describe('CommitPickerView:', function()
       local view = CommitPickerView()
       view._search_query = 'fix'
       view._search_skip = 100
-      view._repo = make_mock_repo_for_data({ repo_path = '/tmp/repo' })
+      view._history = make_data().history
 
       view:_on_load_more()
 
-      eq(1, #git_log_calls)
-      eq('fix', git_log_calls[1].opts.grep)
-      eq(100, git_log_calls[1].opts.pagination.skip)
+      eq(1, #search_calls)
+      eq('fix', search_calls[1].query)
+      eq(100, search_calls[1].skip)
     end)
 
     it('should return nil when no more commits', function()

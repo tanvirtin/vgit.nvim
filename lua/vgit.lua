@@ -37,7 +37,7 @@ local blame_view_setting = lazy('vgit.settings.blame_view')
 
 local hunks = Hunks()
 local conflicts = Conflicts()
-local live_blame = LiveBlame()
+local live_blame
 local live_gutter = LiveGutter()
 local live_conflict = LiveConflict()
 
@@ -170,30 +170,6 @@ local controller = {}
 
 local setup_done = false
 
-function controller.setup(config)
-  if setup_done then return end
-  if not vim.async then
-    vim.notify('VGit requires Neovim 0.13+ for vim.async, found ' .. tostring(vim.version()), vim.log.levels.ERROR)
-    return
-  end
-  setup_done = true
-
-  configure_settings(config)
-
-  vim.api.nvim_create_user_command('VGit', controller.execute_command, {
-    nargs = '*',
-    complete = controller.autocomplete,
-  })
-
-  register_modules()
-  register_events()
-  register_keymaps(config)
-
-  event.on({ 'VimLeavePre' }, function()
-    cleanup()
-  end)
-end
-
 function controller.commands()
   return vim.tbl_extend('keep', {
     help = help,
@@ -221,25 +197,8 @@ controller.execute_command = event.async(function(args)
   end
 
   local cmd = args.fargs[1]
-
-  local porcelain_commands = {
-    diff = true,
-    blame = true,
-    hunk = true,
-    log = true,
-    show = true,
-    status = true,
-    branch = true,
-    debug = true,
-    stash = true,
-    worktree = true,
-    commit = true,
-  }
-
-  if porcelain_commands[cmd] then
-    router.execute(args.fargs)
-    return
-  end
+  if args.range and args.range > 0 then return router.execute_range(args.fargs, args.line1, args.line2) end
+  if router.has_command(cmd) then return router.execute(args.fargs) end
 
   local commands = controller.commands()
   local cmd_func = commands[cmd]
@@ -252,27 +211,7 @@ controller.execute_command = event.async(function(args)
   vim.notify(string.format('VGit: Unknown command "%s"', cmd), vim.log.levels.ERROR)
 end)
 
-local PORCELAIN_COMMANDS = {
-  'diff',
-  'blame',
-  'hunk',
-  'status',
-  'show',
-  'branch',
-  'log',
-  'stash',
-  'worktree',
-  'commit',
-  'debug',
-}
-
-local SUBCOMMANDS = {
-  debug = { 'on', 'off', 'status', 'open' },
-  stash = { 'add', 'apply', 'pop', 'drop', 'clear' },
-  worktree = { 'add', 'remove', 'switch' },
-}
-
-local function matching(candidates, prefix)
+function controller._match_commands(candidates, prefix)
   return vim.tbl_filter(function(candidate)
     return vim.startswith(candidate, prefix)
   end, candidates)
@@ -286,14 +225,14 @@ function controller.autocomplete(arg_lead, cmd_line, _)
       return not legacy.is_command(name)
     end, vim.tbl_keys(controller.commands()))
 
-    vim.list_extend(all_commands, PORCELAIN_COMMANDS)
+    vim.list_extend(all_commands, router.list_commands())
 
-    return matching(all_commands, arg_lead)
+    return controller._match_commands(all_commands, arg_lead)
   end
 
   local cmd = split_cmd[2]
-  local subcommands = SUBCOMMANDS[cmd]
-  if subcommands then return matching(subcommands, arg_lead) end
+  local subcommands = router.get_subcommands(cmd)
+  if subcommands then return controller._match_commands(subcommands, arg_lead) end
 
   if cmd == 'diff' or cmd == 'blame' or cmd == 'hunk' then
     local porcelain = git_porcelain()
@@ -310,6 +249,32 @@ function controller.autocomplete(arg_lead, cmd_line, _)
   end
 
   return {}
+end
+
+function controller.setup(config)
+  if setup_done then return end
+  if not vim.async then
+    vim.notify('VGit requires Neovim 0.13+ for vim.async, found ' .. tostring(vim.version()), vim.log.levels.ERROR)
+    return
+  end
+  setup_done = true
+
+  configure_settings(config)
+  live_blame = LiveBlame()
+
+  vim.api.nvim_create_user_command('VGit', controller.execute_command, {
+    nargs = '*',
+    range = true,
+    complete = controller.autocomplete,
+  })
+
+  register_modules()
+  register_events()
+  register_keymaps(config)
+
+  event.on({ 'VimLeavePre' }, function()
+    cleanup()
+  end)
 end
 
 return controller.commands()

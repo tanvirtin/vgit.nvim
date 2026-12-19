@@ -38,6 +38,7 @@ local test_settings = {
         "it",
         "before_each",
         "after_each",
+        "finally",
         "assert",
         "spy",
         "stub",

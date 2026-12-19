@@ -133,8 +133,10 @@ function LayoutSpec.lens(child, opts)
   opts = opts or {}
   local spec = LayoutSpec.absolute(child, {
     anchor = LayoutSpec.Anchor.CENTER,
-    width = opts.width or '100vw',
+    width = opts.width or '100%',
     height = opts.height or '35vh',
+    max_width = '100%',
+    max_height = '100%',
     zindex = opts.zindex or 2,
   })
   spec.mode = 'lens'

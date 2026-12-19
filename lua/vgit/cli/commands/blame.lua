@@ -60,12 +60,19 @@ local function execute_screen_blame(opts, repo, filename)
     end
   end
 
+  if opts.range then
+    local first, last = unpack(opts.range)
+    if first < 1 or first > #blames then return console.error('Range outside the file at HEAD') end
+    lines = vim.list_slice(lines, first, last)
+    blames = vim.list_slice(blames, first, last)
+  end
   display_service.show_blame_view({
     filename = filename,
     filetype = filetype,
     repo = repo,
     blames = blames,
     lines = lines,
+    range = opts.range,
   })
 end
 
@@ -131,10 +138,14 @@ local function execute_lens_blame(opts, repo, filename)
   })
 end
 
-blame_command.execute = event.async(function(args)
+blame_command.execute = event.async(function(args, range)
   args = args or {}
 
   local opts = blame_command.parse_args(args)
+  if range then
+    opts.range = range
+    opts.screen = true
+  end
 
   if #opts.flags > 0 then
     console.info(string.format('Unsupported option: %s', table.concat(opts.flags, ' ')))

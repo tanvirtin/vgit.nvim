@@ -1,4 +1,4 @@
-.PHONY: test test-unit test-scenario test-filter test-file lint format format-check check ci install-deps clean setup-hooks recordings
+.PHONY: architecture test test-unit test-scenario test-filter test-file lint format format-check check ci install-deps clean setup-hooks recordings
 
 LUA_VERSION ?= 5.1
 
@@ -11,6 +11,9 @@ test:
 
 test-unit:
 	GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always vusted lua/
+
+architecture:
+	vusted tests/architecture/
 
 test-scenario:
 	GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always vusted tests/

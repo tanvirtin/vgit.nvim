@@ -45,8 +45,9 @@ function log_command._find_repository(file)
   return resolve_repository()
 end
 
-log_command.execute = event.async(function(args)
+log_command.execute = event.async(function(args, range)
   local opts = log_command.parse_args(args)
+  if range then opts.buffer = true end
 
   if #opts.flags > 0 then
     console.info(string.format('Unsupported option: %s', table.concat(opts.flags, ' ')))
@@ -70,7 +71,8 @@ log_command.execute = event.async(function(args)
   local history = repo:history({
     count = 100,
     path = file and normalize_file_path(file, repo:get_path()) or nil,
-    name_status = file ~= nil,
+    name_status = file ~= nil and not range,
+    range = range,
   })
 
   local commits, commits_err = history:commits()
@@ -88,7 +90,7 @@ log_command.execute = event.async(function(args)
     return
   end
 
-  if file then
+  if file and not range then
     display_service.show_commits(repo, commits)
     return
   end

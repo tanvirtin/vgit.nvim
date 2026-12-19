@@ -15,6 +15,26 @@ describe('router:', function()
     last_error = nil
   end)
 
+  it('rejects ranges on commands that do not support them', function()
+    router.execute_range({ 'status' }, 1, 2)
+    eq('Ranges are supported for blame, log and link', last_error)
+  end)
+
+  it('translates legacy ranges without modifying the original arguments', function()
+    local captured
+    local original = package.loaded['vgit.cli.commands.log']
+    package.loaded['vgit.cli.commands.log'] = {
+      execute = function(args, range)
+        captured = { args, range }
+      end,
+    }
+    local args = { 'buffer_history_preview', '--buffer' }
+    router.execute_range(args, 3, 7)
+    package.loaded['vgit.cli.commands.log'] = original
+    eq({ { '--buffer' }, { 3, 7 } }, captured)
+    eq('buffer_history_preview', args[1])
+  end)
+
   describe('execute', function()
     it('should error when args is nil', function()
       router.execute(nil)
@@ -31,7 +51,7 @@ describe('router:', function()
       assert.are.equal('Unknown command: nonexistent', last_error)
     end)
 
-    for _, cmd in ipairs({ 'diff', 'blame', 'hunk', 'status', 'show' }) do
+    for _, cmd in ipairs(router.list_commands()) do
       describe('command: ' .. cmd, function()
         local captured_args
 

@@ -171,7 +171,7 @@ function StatusDiffView:reset_hunk()
   local hunk, hunk_index = self._diff_component:get_hunk_under_cursor()
   if not hunk then return end
 
-  if not self:_confirm('Are you sure you want to discard this hunk? (y/N) ') then return end
+  if not self:_confirm_hunk_reset() then return end
 
   local filename = entry.status.filename
   local next_file, next_repo = self:find_next_file(filename, 'unstaged', entry.repo)

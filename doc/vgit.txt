@@ -56,12 +56,14 @@ COMMANDS                                                         *vgit-commands*
         Blame of the line under the cursor; `<enter>` opens its commit.
         `--screen` opens the blame of the whole file; keys are set in
         `settings.blame_view`.
+        `:10,20VGit blame` shows just those lines.
 
                                                                   *:VGit-log*
 :VGit log [--buffer | {file}]
         Searchable history of the current branch. Mark commits with <Tab> to
         open them together. With a file, every revision of that file in one
         view. `%` is the same as `--buffer`.
+        `:10,20VGit log` lists changes to those lines using `git log -L`.
 
                                                                  *:VGit-show*
 :VGit show [{commit} ...] [-- {files}]
@@ -70,7 +72,7 @@ COMMANDS                                                         *vgit-commands*
 
                                                                *:VGit-commit*
 :VGit commit
-        Write a commit message for the staged changes. Confirm and cancel
+        Use `:write` to commit staged changes. Confirm and cancel
         keys are `commit_confirm` and `commit_cancel` in
         `settings.status_diff_view`.
 
@@ -79,6 +81,20 @@ COMMANDS                                                         *vgit-commands*
         Opens the stash view, or runs the stash action directly. In the view,
         <Esc> leaves the search, `j`/`k` pick a stash, and the keys in
         `settings.stash_view` apply, pop, drop or clear it.
+
+                                                                 *:VGit-link*
+:[range]VGit link [copy | open] [remote]
+        Copy or open a GitHub.com or GitLab.com permalink at HEAD. Defaults
+        to the current line and origin. Copy uses the unnamed register if
+        the system clipboard is unavailable.
+
+                                                               *:VGit-remote*
+:VGit remote [list]
+:VGit remote add {name} {url}
+:VGit remote remove {name}
+:VGit remote rename {old} {new}
+:VGit remote {fetch|pull|push} [remote] [refspec]
+        Manage remotes or run a non-interactive Git transfer.
 
                                                                *:VGit-branch*
 :VGit branch
@@ -342,7 +358,7 @@ Detailed configuration example: >
             },
             live_blame = {
               enabled = true,
-              debounce_ms = 200,
+              debounce_ms = 200, -- after cursor movement
               format = function(blame, git_config)
                 local author = blame.author
                 if git_config['user.name'] == author then author = 'You' end
@@ -360,12 +376,14 @@ Detailed configuration example: >
               algorithm = 'myers', -- passed to git diff --diff-algorithm
             },
             scene = {
+              disable_diagnostics = false, -- diff buffers and unresolved conflicts
               diff_preference = 'unified', -- unified or split
               keymaps = {
                 quit = '<esc>'
               }
             },
             hunks = {
+              confirm_reset = true, -- single hunk discards in diff views
               keymaps = {
                 down = '<C-j>',
                 up = '<C-k>',

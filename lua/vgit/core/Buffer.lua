@@ -64,6 +64,11 @@ function Buffer:is_in_disk()
   return self:is_valid() and fs.exists(self:get_name())
 end
 
+function Buffer:set_name(name)
+  vim.api.nvim_buf_set_name(self.bufnr, name)
+  return self
+end
+
 function Buffer:get_name()
   return vim.api.nvim_buf_get_name(self.bufnr)
 end
@@ -228,6 +233,19 @@ end
 function Buffer:set_keymap(opts, callback)
   keymap.buffer_set(self, opts, callback)
   return self
+end
+
+function Buffer:disable_diagnostics()
+  local filter = { bufnr = self.bufnr }
+  if not vim.diagnostic.is_enabled(filter) then return end
+  vim.diagnostic.enable(false, filter)
+  vim.b[self.bufnr].vgit_diagnostics_disabled = true
+end
+
+function Buffer:restore_diagnostics()
+  if not self:is_valid() or not vim.b[self.bufnr].vgit_diagnostics_disabled then return end
+  vim.b[self.bufnr].vgit_diagnostics_disabled = nil
+  vim.diagnostic.enable(true, { bufnr = self.bufnr })
 end
 
 function Buffer:set_var(name, value)

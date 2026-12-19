@@ -418,6 +418,10 @@ function View:_confirm(prompt)
   return decision == 'yes' or decision == 'y'
 end
 
+function View:_confirm_hunk_reset()
+  return not hunks_setting:get('confirm_reset') or self:_confirm('Are you sure you want to discard this hunk? (y/N) ')
+end
+
 function View:get_navigatable_component()
   if self._layout_type == 'split' then return self._current_component end
   if self._patch_component then return self._patch_component end

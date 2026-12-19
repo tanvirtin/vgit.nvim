@@ -31,7 +31,8 @@ end
 function PatchPreviewComponent:get_win_options()
   return {
     winhl = 'Normal:GitBackground',
-    signcolumn = 'no',
+    signcolumn = 'yes:1',
+    statuscolumn = self:get_statuscolumn(),
     wrap = false,
     number = false,
     cursorline = true,

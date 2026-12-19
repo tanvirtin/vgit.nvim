@@ -139,6 +139,19 @@ describe('GitHistory:', function()
       if repo then test_repo.cleanup(repo) end
     end)
 
+    it('keeps the file and line range when searching another page', function()
+      for _, message in ipairs({ 'older edit', 'newer edit' }) do
+        test_repo.create_commit(repo, { files = { ['file.txt'] = { message } }, message = message })
+      end
+      test_repo.create_commit(repo, { files = { ['file2.txt'] = { 'other' } }, message = 'unrelated edit' })
+
+      local history = GitHistory(make_repo(repo), { path = 'file.txt', range = { 1, 1 } })
+      local commits, err = history:search_page('edit', 1, 1)
+      assert.is_nil(err)
+      eq(1, #commits)
+      eq('older edit', commits[1].summary)
+    end)
+
     describe('constructor', function()
       it('should accept opts correctly', function()
         local history = GitHistory(make_repo(repo), { count = 10, skip = 5, path = 'file.txt', from = 'main' })

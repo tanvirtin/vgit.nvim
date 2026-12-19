@@ -24,7 +24,8 @@ end
 function DiffComponent:get_win_options()
   return {
     winhl = 'Normal:GitBackground',
-    signcolumn = 'auto',
+    signcolumn = 'yes:1',
+    statuscolumn = self:get_statuscolumn() .. '%s',
     wrap = false,
     number = false,
     cursorline = true,

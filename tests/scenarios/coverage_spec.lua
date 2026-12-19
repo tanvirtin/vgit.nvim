@@ -1,7 +1,7 @@
 -- Coverage matrix: every CLI command must be exercised by a scenario or be listed
 -- in UNCOVERED_ALLOWED with a reason. The list may only shrink: once a command is
 -- covered, the test fails until it is removed from the list.
-local router_path = 'lua/vgit/cli/router.lua'
+local router = require('vgit.cli.router')
 
 local UNCOVERED_ALLOWED = {}
 
@@ -19,10 +19,7 @@ end
 
 describe('scenario coverage matrix', function()
   it('requires every command to have a scenario or an allowlist entry', function()
-    local commands = {}
-    for name in read(router_path):gmatch('\n  ([%w_]+) = \'vgit%.cli%.commands%.') do
-      commands[#commands + 1] = name
-    end
+    local commands = router.list_commands()
     assert.is_true(#commands > 0, 'found no commands in the router')
 
     local source = scenario_source()

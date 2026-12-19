@@ -1,3 +1,11 @@
+# Architecture checks
+
+Run `make architecture` to check module boundaries without starting scenario editors.
+The [layer specs](architecture/layers_spec.lua) use Neovim’s Lua Tree-sitter parser
+to inspect imports through `require` and `lazy`. They also check that commands,
+features and components delegate calls to `vim.api`, `vim.diagnostic` and `vim.ui`
+to adapters such as `Buffer`, `Window` and `navigation`.
+
 # Scenario tests
 
 Scenario tests drive a **real Neovim** with a **real git** repository and assert
@@ -10,7 +18,7 @@ Run them with:
 ```sh
 make test-file FILE=tests/scenarios          # every scenario
 make test-file FILE=tests/scenarios/views_spec.lua
-make test                                 # everything (unit specs + scenarios)
+make test                                 # unit specs, architecture checks and scenarios
 ```
 
 `make` sets `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always`

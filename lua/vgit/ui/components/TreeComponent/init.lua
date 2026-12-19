@@ -151,9 +151,25 @@ function TreeComponent:_build_processed_list()
   self._processed_list = self:_process_list(self.state.list)
 end
 
+function TreeComponent:_restore_folds(previous, current)
+  local folders = {}
+  for _, item in ipairs(previous or {}) do
+    if item.items then folders[item.value] = item end
+  end
+  for _, item in ipairs(current) do
+    local old = folders[item.value]
+    if old and item.items then
+      item.open = old.open
+      self:_restore_folds(old.items, item.items)
+    end
+  end
+end
+
 function TreeComponent:set_list(list)
+  local previous = self._processed_list
   self.state.list = list
   self:_build_processed_list()
+  self:_restore_folds(previous, self._processed_list)
   if self._mounted then self:render() end
   return self
 end

@@ -223,7 +223,7 @@ describe('scenario: live blame', function()
     local main = s.world:repo('main', { ['f.txt'] = { 'one', 'two' } })
     s.world:history(main, { { message = 'touch line one', files = { ['f.txt'] = { 'ONE', 'two' } } } })
 
-    -- A CursorHold must not be what paints the blame; only the toggle may.
+    -- Keep CursorHold out of both the delayed and explicit render paths.
     s.editor:cmd('set updatetime=100000')
     s.editor:cmd('cd ' .. main)
     s.editor:cmd('edit f.txt')
@@ -236,6 +236,7 @@ describe('scenario: live blame', function()
       return false
     end
 
+    s.editor:wait_for(blamed, 'live blame independently of updatetime', 3000)
     s.editor:cmd('VGit toggle_live_blame')
     s.editor:settle(400)
     assert.is_false(blamed(), 'blame should be cleared while the feature is off')

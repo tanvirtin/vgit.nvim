@@ -5,6 +5,8 @@ local console = lazy('vgit.core.console')
 local router = {}
 
 local COMMAND_MAP = {
+  link = 'vgit.cli.commands.link',
+  remote = 'vgit.cli.commands.remote',
   diff = 'vgit.cli.commands.diff',
   blame = 'vgit.cli.commands.blame',
   hunk = 'vgit.cli.commands.hunk',
@@ -18,7 +20,35 @@ local COMMAND_MAP = {
   commit = 'vgit.cli.commands.commit',
 }
 
-function router.execute(args)
+local SUBCOMMANDS = {
+  link = { 'copy', 'open' },
+  remote = { 'list', 'add', 'remove', 'rename', 'fetch', 'push', 'pull' },
+  debug = { 'on', 'off', 'status', 'open' },
+  stash = { 'add', 'apply', 'pop', 'drop', 'clear' },
+  worktree = { 'add', 'remove', 'switch' },
+}
+
+local RANGE_COMMANDS = {
+  buffer_history_preview = 'log',
+  buffer_blame_preview = 'blame',
+  blame = 'blame',
+  log = 'log',
+  link = 'link',
+}
+
+function router.has_command(name)
+  return COMMAND_MAP[name] ~= nil
+end
+
+function router.list_commands()
+  return vim.tbl_keys(COMMAND_MAP)
+end
+
+function router.get_subcommands(name)
+  return SUBCOMMANDS[name]
+end
+
+function router.execute(args, range)
   if not args or #args == 0 then
     console.error('No command provided')
     return
@@ -46,7 +76,13 @@ function router.execute(args)
     return
   end
 
-  handler.execute(command_args)
+  handler.execute(command_args, range)
+end
+
+function router.execute_range(args, first, last)
+  local command = RANGE_COMMANDS[args[1]]
+  if not command then return console.error('Ranges are supported for blame, log and link') end
+  router.execute({ command, unpack(args, 2) }, { first, last })
 end
 
 return router

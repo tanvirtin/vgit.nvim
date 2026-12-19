@@ -204,7 +204,7 @@ describe('LayoutSpec:', function()
       local spec = LayoutSpec.lens(child)
 
       eq(LayoutSpec.Type.ABSOLUTE, spec.type)
-      eq('100vw', spec.width)
+      eq('100%', spec.width)
       eq('35vh', spec.height)
       eq(LayoutSpec.Anchor.CENTER, spec.anchor)
       eq(2, spec.zindex)

@@ -74,6 +74,7 @@ function BlameView:create(data)
   }
   self._repo = data.repo
 
+  self._range = data.range
   self._current_blames = data.blames
   self._current_commit = nil
   self._history_stack = {}
@@ -93,8 +94,7 @@ function BlameView:_create_view(data)
     }),
   }))
 
-  self:_render_blame(data.blames)
-  self._content_component:set_props({ lines = data.lines, filetype = data.filetype })
+  self:_refresh_view(data.blames, data.lines)
   self:_setup_scroll_sync()
   self:setup_keymaps()
 
@@ -193,6 +193,7 @@ function BlameView:enter_parent()
 
   table.insert(self._history_stack, {
     commit = self._current_commit,
+    range = self._range,
     filename = self._opts.filename,
     lnum = lnum,
   })
@@ -213,6 +214,8 @@ function BlameView:enter_parent()
     return
   end
 
+  if self._range then lnum = lnum + self._range[1] - 1 end
+  self._range = nil
   self._current_commit = parent_hash
   self._current_blames = new_blames
   self._opts.filename = parent_filename
@@ -247,6 +250,11 @@ function BlameView:go_back()
     return
   end
 
+  self._range = entry.range
+  if entry.range then
+    new_blames = vim.list_slice(new_blames, unpack(entry.range))
+    new_lines = vim.list_slice(new_lines, unpack(entry.range))
+  end
   self._current_commit = commit
   self._current_blames = new_blames
 
@@ -374,6 +382,8 @@ end
 function BlameView:_refresh_view(blames, lines, target_lnum)
   self:_render_blame(blames)
   self._content_component:set_props({ lines = lines, filetype = self._opts.filetype })
+  local offset = self._range and self._range[1] - 1 or 0
+  self._content_component:set_win_option('statuscolumn', offset > 0 and ('%=%{v:lnum+' .. offset .. '} ') or '')
 
   if target_lnum then
     local max_lnum = #lines

@@ -13,6 +13,7 @@ LayoutContext.WINDOW_OPTIONS = {
   'number',
   'cursorline',
   'signcolumn',
+  'statuscolumn',
   'foldcolumn',
   'scrollbind',
   'cursorbind',

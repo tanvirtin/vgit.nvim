@@ -63,7 +63,11 @@ function git_log.list(reponame, opts)
 
   if pagination then query:paginate(pagination.count, pagination.skip) end
 
-  if filename then query:file(filename) end
+  if opts.range then
+    query:raw_arg('--no-patch'):raw_arg(string.format('-L%d,%d:%s', opts.range[1], opts.range[2], filename))
+  elseif filename then
+    query:file(filename)
+  end
 
   local result, err = query:execute()
   if err then return nil, err end

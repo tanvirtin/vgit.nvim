@@ -9,18 +9,19 @@ local live_blame_setting = lazy('vgit.settings.live_blame')
 
 local LiveBlame = Object:extend()
 
--- Shared by the debounced path and the explicit render path, so toggling live
--- blame on paints the current buffer instead of waiting for the next CursorHold.
-local function blame_buffer(buffer)
-  if not live_blame_setting:get('enabled') then return end
+function LiveBlame:_is_active(buffer)
+  return buffer:is_valid()
+    and buffer == git_buffer_store.current()
+    and live_blame_setting:get('enabled')
+    and navigation.is_normal_mode()
+end
 
+function LiveBlame:render(buffer)
   buffer = buffer or git_buffer_store.current()
-  if not buffer then return end
+  if not buffer or not live_blame_setting:get('enabled') then return end
 
   event.await()
-  if not buffer:is_valid() then return end
-  local conflicts = buffer:get_conflicts()
-  if #conflicts ~= 0 then return end
+  if not self:_is_active(buffer) or #buffer:get_conflicts() > 0 then return end
 
   buffer:with_lock('blame', function()
     if not buffer:is_valid() then return end
@@ -28,18 +29,19 @@ local function blame_buffer(buffer)
     local _, config_err = buffer:config()
     if config_err then return console.debug.error(config_err) end
 
+    if not self:_is_active(buffer) then return end
     local lnum = navigation.get_current_lnum()
 
     local _, blame_err = buffer:blame(lnum)
     if blame_err then return console.debug.error(blame_err) end
 
-    buffer:render_blames()
+    if self:_is_active(buffer) and navigation.get_current_lnum() == lnum then buffer:render_blames() end
   end)
 end
 
 function LiveBlame:constructor()
   local debounced_blame, debounced_blame_cleanup =
-    event.debounce_async(blame_buffer, live_blame_setting:get('debounce_ms'))
+    event.debounce_trailing_async(self.render, live_blame_setting:get('debounce_ms'))
 
   return {
     _name = 'Live Blame',
@@ -54,12 +56,6 @@ function LiveBlame:reset()
   end)
 end
 
--- Paints blame for the current buffer right away, used when the feature is
--- turned on and there is no CursorHold to wait for.
-function LiveBlame:render()
-  blame_buffer()
-end
-
 function LiveBlame:cleanup()
   if self._debounced_blame_cleanup then self._debounced_blame_cleanup() end
 end
@@ -70,14 +66,15 @@ function LiveBlame:register_events()
       'BufEnter',
       'WinEnter',
       'CursorMoved',
-      'InsertEnter',
+      'InsertLeave',
     }, function()
       buffer:clear_blames()
+      self._debounced_blame(self, buffer)
     end)
-
-    buffer:on('CursorHold', function()
-      self._debounced_blame(buffer)
+    buffer:on('InsertEnter', function()
+      buffer:clear_blames()
     end)
+    if buffer == git_buffer_store.current() then self._debounced_blame(self, buffer) end
   end)
 
   return self

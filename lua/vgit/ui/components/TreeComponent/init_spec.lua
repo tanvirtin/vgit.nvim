@@ -32,6 +32,26 @@ describe('TreeComponent:', function()
     TreeComponent = require('vgit.ui.components.TreeComponent')
   end)
 
+  it('keeps nested folds independent across status sections on refresh', function()
+    local tree = TreeComponent({ list = {}, title = '' })
+    local function section(value)
+      return {
+        value = value,
+        open = true,
+        items = {
+          { value = 'src', open = true, items = { { value = 'a.lua' } } },
+        },
+      }
+    end
+    tree:set_list({ section('Changes'), section('Staged') })
+    tree:toggle_list_item(tree._processed_list[1].items[1])
+    tree:toggle_list_item(tree._processed_list[2])
+    tree:set_list({ section('Staged'), section('Changes') })
+    assert.is_false(tree._processed_list[1].open)
+    assert.is_true(tree._processed_list[1].items[1].open)
+    assert.is_false(tree._processed_list[2].items[1].open)
+  end)
+
   describe('constructor', function()
     it('should initialize _rendering as false', function()
       local tc = TreeComponent({ list = {}, title = '' })

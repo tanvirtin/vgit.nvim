@@ -9,7 +9,7 @@ function CommitComponent:get_buf_options()
     modifiable = true,
     buflisted = false,
     bufhidden = 'wipe',
-    buftype = 'nofile',
+    buftype = 'acwrite',
     filetype = self.props.filetype or 'gitcommit',
   }
 end
@@ -33,9 +33,13 @@ function CommitComponent:on_mount()
   local cancel_key = self.props.cancel_key or 'q'
 
   self:with_element(function(el)
-    el:set_keymap({ mode = { 'n', 'i' }, key = confirm_key, desc = 'Confirm commit' }, function()
+    local buffer = el:get_buffer()
+    buffer:set_name('vgit://commit/' .. buffer.bufnr)
+    local function confirm()
       if self.props.on_confirm then self.props.on_confirm() end
-    end)
+    end
+    el:on('BufWriteCmd', confirm)
+    el:set_keymap({ mode = { 'n', 'i' }, key = confirm_key, desc = 'Confirm commit' }, confirm)
 
     el:set_keymap({ mode = 'n', key = cancel_key, desc = 'Cancel commit' }, function()
       if self.props.on_cancel then self.props.on_cancel() end
