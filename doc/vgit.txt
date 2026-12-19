@@ -692,12 +692,6 @@ Run tests and checks with make: >
     make check              luacheck and stylua format check
     make test               unit and scenario tests
 <
-The scenario harness is described in tests/README.md. Demo recordings are
-scripted with VHS in assets/recordings/ and regenerated with: >
-
-    make recordings
-<
-Outputs are written to assets/recordings/out/ and ignored by Git.
 
 ==============================================================================
 vim:tw=78:ts=8:ft=help:norl:

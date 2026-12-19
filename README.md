@@ -210,8 +210,6 @@ make check              # luacheck and stylua format check
 make test               # unit and scenario tests
 ```
 
-The scenario harness is documented in [tests/README.md](tests/README.md). Demo recordings are scripted with VHS in `assets/recordings/`; regenerate them with `make recordings`. Outputs go to `assets/recordings/out/` and are ignored by Git.
-
 ## License
 
 MIT
