@@ -1,18 +1,36 @@
+local data = require('vgit.core.icons_data')
+
 local icons = {}
 
-local unavailable = false
+local function basename(path)
+  local normalized = path:gsub('\\', '/')
+  return normalized:match('([^/]+)$') or normalized
+end
 
-function icons.get(fname, extension)
-  if unavailable then return nil, '' end
+local function find_extension(name)
+  local start = 1
+  while true do
+    local dot = name:find('.', start, true)
+    if not dot then return nil end
+    local icon = data.extensions[name:sub(dot + 1)]
+    if icon then return icon end
+    start = dot + 1
+  end
+end
 
-  local has_web_devicons, web_devicons = pcall(require, 'nvim-web-devicons')
-  if not has_web_devicons then
-    unavailable = true
-    return nil, ''
+function icons.get(filename, extension)
+  if type(filename) == 'string' and filename ~= '' then
+    local name = basename(filename):lower()
+    local icon = data.filenames[name] or find_extension(name)
+    if icon then return icon.glyph, icon.hl end
   end
 
-  if not web_devicons.has_loaded() then return nil, '' end
-  return web_devicons.get_icon(fname, extension)
+  if extension then
+    local icon = data.extensions[tostring(extension):lower()]
+    if icon then return icon.glyph, icon.hl end
+  end
+
+  return data.default.glyph, data.default.hl
 end
 
 return icons

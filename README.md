@@ -1,12 +1,12 @@
 # VGit
 
-Git views for Neovim: status and commits, diffs, hunk actions, blame, history, stashes, branches and worktrees, remotes, permalinks, conflict resolution, multi-repository workspaces, and an API for diffing in-memory text.
+Git views for Neovim: status and commits, diffs, hunk actions, blame, history, stashes, branches and worktrees, remotes, permalinks, conflict resolution, multi-repository workspaces, and an API for diffing in-memory text. File icons for status views are built in.
 
 ## Requirements
 
 - Neovim >= 0.13 (VGit uses `vim.async`)
 - Git >= 2.18.0
-- Optional: `nvim-web-devicons` for file icons, and `libgit2` for native operations
+- Optional: `libgit2` for native operations
 - Linux (`linux-gnu*`) or macOS (`Darwin`)
 
 ## Installation
@@ -17,7 +17,6 @@ vim-plug:
 
 ```vim
 call plug#begin()
-Plug 'nvim-tree/nvim-web-devicons'
 Plug 'tanvirtin/vgit.nvim'
 call plug#end()
 
@@ -29,7 +28,6 @@ packer.nvim:
 ```lua
 use {
   'tanvirtin/vgit.nvim',
-  requires = { 'nvim-tree/nvim-web-devicons' },
   config = function() require("vgit").setup() end,
 }
 ```
@@ -39,7 +37,6 @@ lazy.nvim:
 ```lua
 {
   'tanvirtin/vgit.nvim',
-  dependencies = { 'nvim-tree/nvim-web-devicons' },
   config = function() require("vgit").setup() end,
 }
 ```

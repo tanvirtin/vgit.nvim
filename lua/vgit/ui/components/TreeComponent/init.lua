@@ -305,7 +305,7 @@ function TreeComponent:generate_lines()
       if item.entry and item.entry.status then
         local status = item.entry.status
         local filename = status.filename
-        local icon, icon_hl = icons.get(vim.fs.basename(filename), filename:match('%.([^./]+)$'))
+        local icon, icon_hl = icons.get(filename)
 
         if status.old_filename then
           value = string.format(

@@ -63,13 +63,6 @@ health.check = function()
   vim.health.info('Diff algorithm: ' .. git_setting:get('algorithm'))
 
   vim.health.start('Optional dependencies')
-  local has_devicons, devicons = pcall(require, 'nvim-web-devicons')
-  if has_devicons and devicons.has_loaded() then
-    vim.health.ok('nvim-web-devicons is available')
-  else
-    vim.health.info('nvim-web-devicons is not available (file icons will not be shown)')
-  end
-
   local libgit2_setting = require('vgit.settings.libgit2')
   if not libgit2_setting:get('enabled') then
     vim.health.info('libgit2 integration is disabled')

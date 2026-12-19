@@ -1,9 +1,6 @@
 local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h:h')
 vim.opt.runtimepath:prepend(root)
 
-local devicons = vim.fn.expand('~/.local/share/nvim/lazy/nvim-web-devicons')
-if vim.fn.isdirectory(devicons) == 1 then vim.opt.runtimepath:append(devicons) end
-
 vim.g.mapleader = ' '
 vim.o.termguicolors = true
 vim.o.number = true
@@ -26,10 +23,6 @@ vim.api.nvim_create_autocmd('FileType', {
     pcall(vim.treesitter.start, args.buf)
   end,
 })
-
-pcall(function()
-  require('nvim-web-devicons').setup()
-end)
 
 require('vgit').setup({
   keymaps = {
