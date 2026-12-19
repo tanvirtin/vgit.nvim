@@ -10,9 +10,9 @@ REQUIREMENTS                                                 *vgit-requirements*
 
 - Neovim >= 0.13 (VGit uses `vim.async`)
 - Git >= 2.18.0
-- Optional:
-  - libgit2 for native operations
 - Linux (linux-gnu*) or macOS (Darwin)
+
+VGit requires no dependencies.
 
 License: MIT
 
@@ -49,7 +49,7 @@ For detailed configuration options, see |vgit-configuration|.
 HEALTH                                                             *vgit-health*
 
 Run `:checkhealth vgit` to check Neovim and Git versions, plugin status,
-configuration, and optional dependencies.
+and configuration.
 
 ==============================================================================
 COMMANDS                                                         *vgit-commands*
@@ -245,7 +245,7 @@ UPGRADING FROM V1                                               *vgit-upgrading*
 v1 configurations keep working. Each v1 name below still works and shows a
 deprecation notice once; they will be removed in v3.
 
-Requirements: Neovim 0.13+ (was 0.10+). plenary.nvim is no longer needed.
+Requirements: Neovim 0.13+ (was 0.10+).
 
 v1 function                 v2 command ~
 buffer_hunk_preview         |:VGit-hunk|

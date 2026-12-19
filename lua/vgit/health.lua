@@ -62,7 +62,7 @@ health.check = function()
   vim.health.info('Live gutter: ' .. (live_gutter_setting:get('enabled') and 'enabled' or 'disabled'))
   vim.health.info('Diff algorithm: ' .. git_setting:get('algorithm'))
 
-  vim.health.start('Optional dependencies')
+  vim.health.start('Native integration')
   local libgit2_setting = require('vgit.settings.libgit2')
   if not libgit2_setting:get('enabled') then
     vim.health.info('libgit2 integration is disabled')

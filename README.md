@@ -6,8 +6,9 @@ Git views for Neovim: status and commits, diffs, hunk actions, blame, history, s
 
 - Neovim >= 0.13 (VGit uses `vim.async`)
 - Git >= 2.18.0
-- Optional: `libgit2` for native operations
 - Linux (`linux-gnu*`) or macOS (`Darwin`)
+
+VGit requires no dependencies.
 
 ## Installation
 
@@ -41,7 +42,7 @@ lazy.nvim:
 }
 ```
 
-Run `:checkhealth vgit` to check Neovim, Git, plugin status, configuration and optional dependencies.
+Run `:checkhealth vgit` to check Neovim, Git, plugin status and configuration.
 
 ## Setup
 
@@ -195,7 +196,7 @@ set statusline+=%{exists('b:vgit_status')?printf('+%d\ ~%d\ -%d',b:vgit_status.a
 
 ## Upgrading from v1
 
-v1 configurations keep working and show a one-time deprecation notice. VGit v2 requires Neovim 0.13+ and no longer needs `plenary.nvim`. Preview functions became `:VGit` commands, and v1 function and setting names are mapped automatically.
+v1 configurations keep working and show a one-time deprecation notice. VGit v2 requires Neovim 0.13+. Preview functions became `:VGit` commands, and v1 function and setting names are mapped automatically.
 
 Run `:help vgit-upgrading` for function and setting mappings and the default keys that changed.
 
