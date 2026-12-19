@@ -342,7 +342,7 @@ describe('git_diff:', function()
       eq('+new staged', entries[2].hunk.diff[2])
     end)
 
-    it('should call option(cached) and refs(HEAD)', function()
+    it('uses --cached without requiring a HEAD commit', function()
       local options_called = {}
       local refs_called = {}
       local tracked_qb = setmetatable({}, {
@@ -376,7 +376,7 @@ describe('git_diff:', function()
         if opt.key == 'cached' then cached_found = true end
       end
       assert.is_true(cached_found)
-      eq('HEAD', refs_called[1])
+      eq({}, refs_called)
 
       package.loaded['vgit.git.GitQueryBuilder'] = mock_qb
     end)

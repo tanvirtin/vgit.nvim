@@ -333,6 +333,14 @@ elsewhere: >
 ==============================================================================
 CONFIGURATION                                              *vgit-configuration*
 
+Optional libgit2 backend ~
+
+Set settings.libgit2.enabled to true to use libgit2 for repository checks,
+conflict detection and diff hunks. Leave path empty for automatic discovery
+or set it to the shared library file. VGit uses Git for unsupported diff
+algorithms, two-file comparisons and operations without native support.
+If loading fails, VGit reports the error and continues using Git.
+
 Detailed configuration example: >
 
         require('vgit').setup({
@@ -358,7 +366,7 @@ Detailed configuration example: >
           settings = {
             libgit2 = {
               enabled = false,
-              path = '<path-to>/libgit2/lib/libgit2.dylib',
+              path = '',
             },
             hls = {
               GitCount = 'Keyword',

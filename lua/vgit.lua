@@ -124,8 +124,13 @@ local function register_modules()
   end)
   renderer.register_module()
 
-  local _, err = libgit2.register_module()
+  local loaded, err = libgit2.register_module()
   if err then console.error(err) end
+  if loaded then
+    require('vgit.libgit2.git_repo')
+    require('vgit.libgit2.git_diff')
+    require('vgit.libgit2.git_hunks')
+  end
 
   event.register_module()
 end

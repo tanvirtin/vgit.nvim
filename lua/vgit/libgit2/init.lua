@@ -18,6 +18,54 @@ local libgit2 = {
   version = nil,
 }
 
+local MAX_CACHED_REPOSITORIES = 8
+local repository_cache = {}
+local repository_order = {}
+
+local function normalize_repository_path(reponame)
+  if type(reponame) ~= 'string' or reponame == '' then return reponame end
+  local path = vim.fn.fnamemodify(reponame, ':p')
+  if #path > 1 then path = path:gsub('/+$', '') end
+  return path
+end
+
+function libgit2.close_repositories()
+  if libgit2.cli and libgit2.cli.git_repository_free then
+    for _, path in ipairs(repository_order) do
+      local repo = repository_cache[path]
+      if repo ~= nil then libgit2.cli.git_repository_free(repo) end
+    end
+  end
+  repository_cache = {}
+  repository_order = {}
+end
+
+function libgit2.open_repository(reponame)
+  if not libgit2.is_enabled() then return nil, { 'libgit2 is not enabled' } end
+
+  local path = normalize_repository_path(reponame)
+  if type(path) ~= 'string' or path == '' then return nil, { 'reponame is required' } end
+
+  local cached = repository_cache[path]
+  if cached ~= nil then return cached, nil end
+
+  local repo_ptr = ffi.new('git_repository*[1]')
+  local ret = libgit2.cli.git_repository_open_ext(repo_ptr, path, 1, nil)
+  if ret ~= 0 then return libgit2.error() end
+
+  if #repository_order >= MAX_CACHED_REPOSITORIES then
+    local oldest = table.remove(repository_order, 1)
+    local oldest_repo = repository_cache[oldest]
+    repository_cache[oldest] = nil
+    if oldest_repo ~= nil then libgit2.cli.git_repository_free(oldest_repo) end
+  end
+
+  repository_cache[path] = repo_ptr[0]
+  repository_order[#repository_order + 1] = path
+
+  return repo_ptr[0], nil
+end
+
 function libgit2.cdefine()
   if libgit2.initialized then return nil, { 'already initialized' } end
   if _defined then return true end
@@ -58,6 +106,86 @@ function libgit2.cdefine()
     typedef struct git_commit git_commit;
     typedef struct git_tree_entry git_tree_entry;
     typedef struct git_blob git_blob;
+    typedef struct git_diff git_diff;
+    typedef struct git_diff_similarity_metric git_diff_similarity_metric;
+
+    typedef int64_t git_off_t;
+    typedef uint64_t git_object_size_t;
+    typedef struct {
+      unsigned char id[20];
+    } git_oid;
+    typedef struct {
+      char **strings;
+      size_t count;
+    } git_strarray;
+    typedef struct {
+      git_oid id;
+      const char *path;
+      git_object_size_t size;
+      uint32_t flags;
+      uint16_t mode;
+      uint16_t id_abbrev;
+    } git_diff_file;
+    typedef struct {
+      int status;
+      uint32_t flags;
+      uint16_t similarity;
+      uint16_t nfiles;
+      git_diff_file old_file;
+      git_diff_file new_file;
+    } git_diff_delta;
+    typedef struct {
+      int old_start;
+      int old_lines;
+      int new_start;
+      int new_lines;
+      size_t header_len;
+      char header[128];
+    } git_diff_hunk;
+    typedef struct {
+      char origin;
+      int old_lineno;
+      int new_lineno;
+      int num_lines;
+      size_t content_len;
+      git_off_t content_offset;
+      const char *content;
+    } git_diff_line;
+    typedef struct {
+      unsigned int version;
+      uint32_t flags;
+      int ignore_submodules;
+      git_strarray pathspec;
+      void *notify_cb;
+      void *progress_cb;
+      void *payload;
+      uint32_t context_lines;
+      uint32_t interhunk_lines;
+      int oid_type;
+      uint16_t id_abbrev;
+      git_off_t max_size;
+      const char *old_prefix;
+      const char *new_prefix;
+    } git_diff_options;
+    typedef struct {
+      unsigned int version;
+      uint32_t flags;
+      uint16_t rename_threshold;
+      uint16_t rename_from_rewrite_threshold;
+      uint16_t copy_threshold;
+      uint16_t break_rewrite_threshold;
+      size_t rename_limit;
+      git_diff_similarity_metric *metric;
+    } git_diff_find_options;
+    typedef struct git_patch git_patch;
+    int git_repository_head_unborn(git_repository *repo);
+    size_t git_diff_num_deltas(const git_diff *diff);
+    int git_patch_from_diff(git_patch **out, git_diff *diff, size_t idx);
+    const git_diff_delta *git_patch_get_delta(const git_patch *patch);
+    size_t git_patch_num_hunks(const git_patch *patch);
+    int git_patch_get_hunk(const git_diff_hunk **out, size_t *lines, git_patch *patch, size_t idx);
+    int git_patch_get_line_in_hunk(const git_diff_line **out, git_patch *patch, size_t hunk, size_t line);
+    void git_patch_free(git_patch *patch);
 
     void git_index_free(git_index *index);
     void git_repository_free(git_repository *repo);
@@ -78,11 +206,26 @@ function libgit2.cdefine()
     int git_revparse_single(git_object **out, git_repository *repo, const char *spec);
 
     git_object_t git_object_type(const git_object *obj);
+    int git_object_peel(git_object **peeled, const git_object *object, git_object_t target_type);
     void git_object_free(git_object *object);
     void git_buf_dispose(git_buf *buffer);
 
     int git_commit_tree(git_tree **tree_out, const git_commit *commit);
     void git_tree_free(git_tree *tree);
+
+    int git_diff_options_init(git_diff_options *opts, unsigned int version);
+    int git_diff_find_options_init(git_diff_find_options *opts, unsigned int version);
+    int git_diff_tree_to_tree(git_diff **diff, git_repository *repo, git_tree *old_tree, git_tree *new_tree,
+      const git_diff_options *opts);
+    int git_diff_tree_to_index(git_diff **diff, git_repository *repo, git_tree *old_tree, git_index *index,
+      const git_diff_options *opts);
+    int git_diff_index_to_workdir(git_diff **diff, git_repository *repo, git_index *index,
+      const git_diff_options *opts);
+    int git_diff_tree_to_workdir_with_index(git_diff **diff, git_repository *repo, git_tree *old_tree,
+      const git_diff_options *opts);
+    int git_diff_find_similar(git_diff *diff, const git_diff_find_options *options);
+
+    void git_diff_free(git_diff *diff);
 
     int git_libgit2_features(void);
     const char *git_libgit2_feature_backend(int feature);
@@ -109,6 +252,8 @@ end
 
 function libgit2.shutdown()
   if not libgit2.initialized then return nil, { 'not initialized' } end
+
+  libgit2.close_repositories()
 
   local ret = libgit2.cli.git_libgit2_shutdown()
   if ret < 0 then return libgit2.error() end

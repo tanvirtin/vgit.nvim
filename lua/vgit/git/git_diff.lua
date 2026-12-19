@@ -83,7 +83,7 @@ function git_diff.range_hunk_entries(reponame, from_ref, to_ref)
 end
 
 function git_diff.staged_hunk_entries(reponame)
-  return run_diff(GitQueryBuilder(reponame):diff():option('unified', 3):option('cached'):refs('HEAD'))
+  return run_diff(GitQueryBuilder(reponame):diff():option('unified', 3):option('cached'))
 end
 
 function git_diff.unstaged_hunk_entries(reponame)
