@@ -1,21 +1,43 @@
 *vgit.nvim*                                                                *vgit*
 
-A Git integration plugin for Neovim that enhances your Git experience visually.
+Git views for Neovim: status and commits, diffs, hunk actions, blame,
+history, stashes, branches and worktrees, remotes, permalinks, conflict
+resolution, multi-repository workspaces, and an API for diffing text.
 
 ==============================================================================
 REQUIREMENTS                                                 *vgit-requirements*
 
 - Neovim >= 0.13 (VGit uses `vim.async`)
 - Git >= 2.18.0
+- Optional:
+  - nvim-web-devicons for file icons
+  - libgit2 for native operations
+- Linux (linux-gnu*) or macOS (Darwin)
 
 License: MIT
 
 ==============================================================================
-INTRODUCTION                                                 *vgit-introduction*
+INSTALLATION                                                 *vgit-installation*
 
-VGit is a Git integration plugin that provides visual enhancements to your Git
-workflow in Neovim. 
+Load VGit at startup and call |vgit-setup| once. Lazy loading is optional.
 
+With vim-plug: >
+
+    call plug#begin()
+    Plug 'nvim-tree/nvim-web-devicons'
+    Plug 'tanvirtin/vgit.nvim'
+    call plug#end()
+
+    lua require('vgit').setup()
+<
+With lazy.nvim: >
+
+    {
+      'tanvirtin/vgit.nvim',
+      dependencies = { 'nvim-tree/nvim-web-devicons' },
+      config = function() require('vgit').setup() end,
+    }
+<
 ==============================================================================
 SETUP                                                               *vgit-setup*
 
@@ -24,6 +46,12 @@ Basic setup with default configuration: >
 <
 
 For detailed configuration options, see |vgit-configuration|.
+
+==============================================================================
+HEALTH                                                             *vgit-health*
+
+Run `:checkhealth vgit` to check Neovim and Git versions, plugin status,
+configuration, and optional dependencies.
 
 ==============================================================================
 COMMANDS                                                         *vgit-commands*
@@ -177,6 +205,41 @@ toggle_live_gutter()
                                                         *vgit.toggle_live_blame()*
 toggle_live_blame()
         Toggle inline blame information.
+
+==============================================================================
+DEFAULT KEYMAPS                                         *vgit-default-keymaps*
+
+Global hunk navigation is configured in |vgit-setup| through keymaps. Each
+view has its own keys under settings.<view>.keymaps:
+
+Status (settings.status_diff_view) ~
+  s / u / r            stage / unstage / reset file
+  <leader>s / u / r    stage / unstage / reset hunk
+  S / U / <leader>R    stage all / unstage all / reset all
+  C / <C-s> / q        commit / confirm / cancel
+  J / K                next / previous file
+  t / n                toggle staged/unstaged / stash
+File diff (settings.file_diff_view) ~
+  s / u / r            stage / unstage / reset file
+  <leader>s / u / r    stage / unstage / reset hunk
+  t                    toggle staged/unstaged
+Project diff (settings.project_diff_view) ~
+  <cr>                 jump to file
+  x                    toggle split/unified
+  b                    blame
+Hunk lens (settings.hunk_lens) ~
+  s / r / <enter>      stage / reset / jump to hunk
+Blame screen (settings.blame_view) ~
+  <CR> / <BS>          parent / child commit
+  d / D                commit diff / project diff
+  <C-j> / <C-k>        next / previous segment
+Stash (settings.stash_view) ~
+  n / a / p            add / apply / pop
+  d / D                drop / clear all
+Hunks (settings.hunks) ~
+  <C-j> / <C-k>        next / previous hunk
+Scene (settings.scene) ~
+  <esc>                quit the current view
 
 ==============================================================================
 UPGRADING FROM V1                                               *vgit-upgrading*
@@ -374,6 +437,9 @@ Detailed configuration example: >
             git = {
               cmd = 'git',
               algorithm = 'myers', -- passed to git diff --diff-algorithm
+              auto_repository_detection = true,
+              repository_scan_max_depth = 1,
+              repository_scan_ignored_folders = { 'node_modules' },
             },
             scene = {
               disable_diagnostics = false, -- diff buffers and unresolved conflicts
@@ -542,7 +608,7 @@ Detailed configuration example: >
                 },
               },
               usage = {
-                screen = {
+                scene = {
                   add = 'GitSignsAddLn',
                   remove = 'GitSignsDeleteLn',
                   conflict_current_mark = 'GitConflictCurrentMark',
@@ -613,6 +679,24 @@ api.show({spec})                                              *vgit.api.show()*
       files    as for |vgit.api.patch()|
       layout   "unified" or "split" (default: scene.diff_preference)
       keymaps  list of `{ mode, key, handler = function(view) end }`
+
+==============================================================================
+DEVELOPMENT                                                     *vgit-development*
+
+Run tests and checks with make: >
+
+    make test-unit          unit specs
+    make test-scenario      real-editor scenario tests
+    make architecture       module boundary checks
+    make check              luacheck and stylua format check
+    make test               unit and scenario tests
+<
+The scenario harness is described in tests/README.md. Demo recordings are
+scripted with VHS in assets/recordings/ and regenerated with: >
+
+    make recordings
+<
+Outputs are written to assets/recordings/out/ and ignored by Git.
 
 ==============================================================================
 vim:tw=78:ts=8:ft=help:norl:
