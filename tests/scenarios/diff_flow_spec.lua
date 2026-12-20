@@ -26,12 +26,12 @@ describe('scenario: file diff flows', function()
     open_file_diff(s, main)
     s.editor:cmd('lua print("diagnostics " .. tostring(vim.diagnostic.is_enabled({bufnr=0})))')
     s.editor:await_text('diagnostics false')
-    s.editor:keys('<leader>r')
+    s.editor:keys('r')
     s.editor:settle()
     assert.are.same('', s.world:git(main, 'status', '--porcelain'))
   end)
 
-  scenario.test('stage only the hunk under the cursor with <leader>s', function(s)
+  scenario.test('stage only the hunk under the cursor with s', function(s)
     local main = s.world:repo('main', { ['file.txt'] = base_lines() })
     local changed = base_lines()
     changed[2] = 'changed near top'
@@ -42,7 +42,7 @@ describe('scenario: file diff flows', function()
 
     s.editor:keys('/changed near bottom<CR>')
     s.editor:settle()
-    s.editor:keys('<leader>s')
+    s.editor:keys('s')
     s.editor:settle()
 
     local staged = s.world:git(main, 'diff', '--cached', '--unified=0')
@@ -50,12 +50,12 @@ describe('scenario: file diff flows', function()
     assert.is_nil(staged:find('changed near top', 1, true))
   end)
 
-  scenario.test('stage the whole file from the diff view with s', function(s)
+  scenario.test('stage the whole file from the diff view with S', function(s)
     local main = s.world:repo('main', { ['file.txt'] = { 'base' } })
     s.world:write(main .. '/file.txt', { 'changed' })
 
     open_file_diff(s, main)
-    s.editor:keys('s')
+    s.editor:keys('S')
     s.editor:settle()
 
     assert.are.same('M  file.txt', s.world:git(main, 'status', '--porcelain'))

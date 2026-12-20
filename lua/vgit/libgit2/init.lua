@@ -476,6 +476,12 @@ function libgit2.register_module(path)
   libgit2.library_path = loaded_path
   libgit2.initialized = true
 
+  -- Install the adapters together only after the native library is usable.
+  require('vgit.libgit2.git_repo')
+  require('vgit.libgit2.git_conflict')
+  require('vgit.libgit2.git_diff')
+  require('vgit.libgit2.git_hunks')
+
   if not libgit2._shutdown_registered then
     libgit2._shutdown_registered = true
     event.on('VimLeavePre', libgit2.shutdown)

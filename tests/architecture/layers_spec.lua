@@ -69,8 +69,8 @@ vim.api.nvim_get_current_buf()
 
   it('keeps command routing and feature composition out of lower layers', function()
     local forbidden = {
-      core = { cli = true, features = true },
-      git = { cli = true, features = true },
+      core = { cli = true, features = true, libgit2 = true },
+      git = { cli = true, features = true, libgit2 = true },
       settings = { cli = true, features = true, git = true, ui = true },
       ui = { cli = true, features = true },
       features = { cli = true },

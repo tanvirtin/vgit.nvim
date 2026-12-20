@@ -160,40 +160,22 @@ function Terminal:_await_rpc_file(path, timeout_ms)
   return ok
 end
 
--- Evaluates a Lua expression inside the child without ever blocking the parent.
--- The child writes the tostring result to a file; we poll that file with a timeout.
+-- Convert in the child so expressions returning non-JSON types also work.
 function Terminal:rpc_eval(expr, timeout_ms)
-  if not self._rpc then return nil end
-
-  local path = self:_next_rpc_path('expr')
-  local code = string.format(
-    'local ok, res = pcall(function() return %s end)\n'
-      .. 'local f = io.open(%q, \'w\')\n'
-      .. 'if f then f:write(ok and tostring(res) or (\'ERR: \' .. tostring(res))) f:close() end',
-    expr,
-    path
-  )
-
-  pcall(vim.rpcnotify, self._rpc, 'nvim_exec_lua', code, {})
-
-  if not self:_await_rpc_file(path, timeout_ms) then return nil end
-
-  local out = table.concat(vim.fn.readfile(path), '\n')
-  if out:sub(1, 5) == 'ERR: ' then error(out, 2) end
-  return out
+  return self:rpc_eval_json('tostring((' .. expr .. '))', timeout_ms)
 end
 
--- Like rpc_eval, but round-trips the result through vim.json so tables, numbers
--- and booleans survive intact instead of being flattened by tostring.
+-- Publish only complete responses, even when the child is busy.
 function Terminal:rpc_eval_json(expr, timeout_ms)
   if not self._rpc then return nil end
 
   local path = self:_next_rpc_path('json')
   local code = string.format(
     'local ok, res = pcall(function() return %s end)\n'
-      .. 'local payload = { ok = ok, value = ok and res or tostring(res) }\n'
-      .. 'local f = io.open(%q, \'w\')\n'
-      .. 'if f then f:write(vim.json.encode(payload)) f:close() end',
+      .. 'local payload = { ok = ok, value = res }\n'
+      .. 'local path = %q\n'
+      .. 'local f = io.open(path .. ".tmp", "w")\n'
+      .. 'if f then f:write(vim.json.encode(payload)) f:close() os.rename(path .. ".tmp", path) end',
     expr,
     path
   )

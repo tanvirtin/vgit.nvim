@@ -1,4 +1,5 @@
 local async = {}
+local runtime = require('vgit.core.task')
 
 local function is_callable(fn)
   if type(fn) == 'function' then return true end
@@ -10,7 +11,7 @@ end
 local function run(fn, callback)
   assert(is_callable(fn), 'type error :: expected func')
 
-  local task = vim.async.run(fn)
+  local task = runtime.run(fn)
 
   if task:completed() then
     local res = { task:pwait(0) }
@@ -40,7 +41,7 @@ async.wrap = function(func, argc)
   return function(...)
     if select('#', ...) == argc then return func(...) end
 
-    return vim.async.await(argc, func, ...)
+    return runtime.await(argc, func, ...)
   end
 end
 
@@ -62,11 +63,11 @@ async.all = function(funcs, opts)
   if #funcs == 0 then return {} end
 
   local max = opts and opts.max_concurrent or #funcs
-  local semaphore = vim.async.semaphore(max)
+  local semaphore = runtime.semaphore(max)
 
   local tasks = {}
   for i, fn in ipairs(funcs) do
-    tasks[i] = vim.async.run(function()
+    tasks[i] = runtime.run(function()
       return semaphore:with(function()
         local ok, result = pcall(fn)
         if ok then return result end
@@ -77,7 +78,7 @@ async.all = function(funcs, opts)
 
   local results = {}
   for i, task in ipairs(tasks) do
-    local ok, result = vim.async.pawait(task)
+    local ok, result = runtime.pawait(task)
     if ok then results[i] = result end
   end
 

@@ -29,7 +29,7 @@ function SearchComponent:on_mount()
   end
 
   self.elements.input:focus()
-  self.elements.input:start_insert()
+  if not self.props.start_normal then self.elements.input:start_insert() end
 end
 
 function SearchComponent:constructor(props)
@@ -221,7 +221,23 @@ function SearchComponent:_apply_filter()
   self:_fire_on_move()
 end
 
-function SearchComponent:_load_more_items()
+function SearchComponent:move_page(direction)
+  local size = self.props.page_size
+  local index = self.state.selected_index
+  local target = (math.floor((index - 1) / size) + direction) * size + 1
+  if target < 1 or self._loading then return end
+  if target > #self.state.filtered_items then
+    self:_load_more_items(target)
+    return
+  end
+  self:set_state({
+    selected_index = target,
+    visible_count = math.max(self.state.visible_count, math.min(target + size - 1, #self.state.filtered_items)),
+  })
+  self:_fire_on_move()
+end
+
+function SearchComponent:_load_more_items(target)
   if self._loading or self._exhausted then return end
   if not self.props.on_load_more then return end
 
@@ -243,17 +259,11 @@ function SearchComponent:_load_more_items()
       return
     end
 
-    local items = vim.list_extend({}, self.props.items or {})
-    vim.list_extend(items, new_items)
-    self.props.items = items
-
-    local prev_visible = self.state.visible_count or 0
-    local prev_index = self.state.selected_index
-
-    self:_apply_filter()
-    local filtered = self.state.filtered_items
-    local new_visible = math.min(prev_visible + #new_items, #filtered)
-    self:set_state({ visible_count = new_visible, selected_index = prev_index })
+    -- The provider returns the next page for the active query.
+    local items = vim.list_extend(self.props.items, new_items)
+    local index = target and target <= #items and target or self.state.selected_index
+    self:set_state({ filtered_items = items, visible_count = #items, selected_index = index })
+    self:_fire_on_move()
   end)()
 end
 
@@ -401,14 +411,15 @@ function SearchComponent:_setup_keymaps()
     self:move('up')
   end, 'Move up')
 
-  input_element:set_keymap('i', '<CR>', function()
+  local modes = self.props.escape_to_normal and { 'n', 'i' } or 'i'
+  input_element:set_keymap({ mode = modes, key = '<CR>', desc = 'Select item' }, function()
     self:select()
-  end, 'Select item')
+  end)
 
   if self.props.on_select_many then
-    input_element:set_keymap('i', '<Tab>', function()
+    input_element:set_keymap({ mode = modes, key = '<Tab>', desc = 'Mark item' }, function()
       self:toggle_mark()
-    end, 'Mark item')
+    end)
   end
 
   if self.props.escape_to_normal then

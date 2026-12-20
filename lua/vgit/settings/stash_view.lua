@@ -7,7 +7,7 @@ return Config({
   hunk_alignment_offset = 3,
   keymaps = {
     add = {
-      key = 'n',
+      key = 'A',
       desc = 'Stash current changes',
     },
     apply = {
@@ -23,7 +23,7 @@ return Config({
       desc = 'Drop stash',
     },
     clear = {
-      key = 'D',
+      key = 'C',
       desc = 'Clear all stashes',
     },
   },

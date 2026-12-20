@@ -12,7 +12,9 @@ local display_service = lazy('vgit.ui.display_service')
 
 local status_command = {}
 
-status_command.execute = event.async(function()
+status_command.execute = event.async(function(args)
+  local preview = args and args[1] == '--preview'
+  local last_entry_type = preview and vim.b.vgit_last_entry_type or nil
   local buffer = Buffer(0)
   local buf_name = buffer:get_name()
   local cursor_lnum = Window(0):get_lnum()
@@ -53,6 +55,8 @@ status_command.execute = event.async(function()
 
   local transformed_data = {
     type = 'status',
+    preview = preview,
+    last_entry_type = last_entry_type,
     repo = repo,
     repos = repos,
     stream = stream,

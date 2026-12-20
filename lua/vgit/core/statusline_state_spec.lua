@@ -112,20 +112,21 @@ describe('statusline_state:', function()
 
     it('should close timer when reset is called after set_hunk', function()
       local close_called = false
-      local mock_timer = setmetatable({}, {
-        __index = function(_, k)
-          if k == 'start' then return function() end end
-          if k == 'stop' then return function() end end
-          if k == 'is_closing' then return function()
-            return false
-          end end
-          if k == 'close' then return function()
-            close_called = true
-          end end
+      local mock_timer = {
+        start = function() end,
+        stop = function() end,
+        is_closing = function()
+          return false
         end,
-      })
+        close = function()
+          close_called = true
+        end,
+      }
 
       local original_new_timer = vim.uv.new_timer
+      finally(function()
+        vim.uv.new_timer = original_new_timer
+      end)
       vim.uv.new_timer = function()
         return mock_timer
       end
@@ -133,8 +134,6 @@ describe('statusline_state:', function()
       local statusline_state_fresh = require('vgit.core.statusline_state')
       statusline_state_fresh.set_hunk({ index = 1, count = 5 })
       statusline_state_fresh.reset()
-
-      vim.uv.new_timer = original_new_timer
 
       assert.is_true(close_called)
     end)

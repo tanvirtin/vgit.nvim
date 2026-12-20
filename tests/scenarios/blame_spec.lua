@@ -42,7 +42,7 @@ describe('scenario: blame and history', function()
   scenario.test('the blame lens stays inside a right split with winborder set', function(s)
     local main = s.world:repo('main', { ['file.txt'] = { 'one', 'two' } })
     s.editor:cmd('cd ' .. main)
-    s.editor:cmd('set winborder=bold')
+    if vim.fn.exists('+winborder') == 1 then s.editor:cmd('set winborder=bold') end
     s.editor:cmd('botright vsplit file.txt')
     s.editor:cmd('VGit blame')
     s.editor:await_text('initial')
@@ -100,7 +100,7 @@ describe('scenario: project diff', function()
     changes = { ['a.txt'] = { 'line one', 'after', 'line three' } },
     steps = {
       { cd = '$repo' },
-      { cmd = 'set scrolloff=5 winborder=bold' },
+      { cmd = vim.fn.exists('+winborder') == 1 and 'set scrolloff=5 winborder=bold' or 'set scrolloff=5' },
       { cmd = 'VGit diff' },
       { await_text = 'after' },
       { keys = '<C-j>' },

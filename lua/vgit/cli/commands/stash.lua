@@ -13,7 +13,9 @@ function stash_command.parse_args(args)
 
   local first = args[1]
 
-  if first == 'add' then
+  if first == '--preview' then
+    opts.preview = true
+  elseif first == 'add' then
     opts.action = 'add'
   elseif first == 'pop' then
     opts.action = 'pop'
@@ -108,6 +110,7 @@ stash_command.execute = event.async(function(args)
   end
 
   display_service.show_stash({
+    start_normal = opts.preview,
     stashes = stashes,
     repo = repo,
   })

@@ -4,7 +4,6 @@ local View = lazy('vgit.ui.View')
 local fs = lazy('vgit.core.fs')
 local event = lazy('vgit.core.event')
 local utils = lazy('vgit.core.utils')
-local keymap = lazy('vgit.core.keymap')
 local console = lazy('vgit.core.console')
 local navigation = lazy('vgit.core.navigation')
 local repository = lazy('vgit.git.repository')
@@ -407,54 +406,15 @@ function FileDiffView:setup_keymaps()
   self:_setup_hunk_navigation_keymaps()
 
   if self._opts.is_live then
-    local stage_key = keymap.get_key(diff_keymaps.stage)
-    if stage_key then
-      self:_register_keymap(self._diff_component, 'n', stage_key, function()
-        self:stage_current()
-      end)
-    end
-
-    local unstage_key = keymap.get_key(diff_keymaps.unstage)
-    if unstage_key then
-      self:_register_keymap(self._diff_component, 'n', unstage_key, function()
-        self:unstage_current()
-      end)
-    end
-
-    local reset_key = keymap.get_key(diff_keymaps.reset)
-    if reset_key then
-      self:_register_keymap(self._diff_component, 'n', reset_key, function()
-        self:reset_current()
-      end)
-    end
-
-    local stage_hunk_key = keymap.get_key(diff_keymaps.stage_hunk)
-    if stage_hunk_key then
-      self:_register_keymap(self._diff_component, 'n', stage_hunk_key, function()
-        self:stage_hunk()
-      end)
-    end
-
-    local unstage_hunk_key = keymap.get_key(diff_keymaps.unstage_hunk)
-    if unstage_hunk_key then
-      self:_register_keymap(self._diff_component, 'n', unstage_hunk_key, function()
-        self:unstage_hunk()
-      end)
-    end
-
-    local reset_hunk_key = keymap.get_key(diff_keymaps.reset_hunk)
-    if reset_hunk_key then
-      self:_register_keymap(self._diff_component, 'n', reset_hunk_key, function()
-        self:reset_hunk()
-      end)
-    end
-
-    local toggle_view_key = keymap.get_key(diff_keymaps.toggle_view)
-    if toggle_view_key then
-      self:_register_keymap(self._diff_component, 'n', toggle_view_key, function()
-        self:toggle_view()
-      end)
-    end
+    self:_register_diff_actions(diff_keymaps, {
+      { 'stage', 'stage_current' },
+      { 'unstage', 'unstage_current' },
+      { 'reset', 'reset_current' },
+      { 'stage_hunk' },
+      { 'unstage_hunk' },
+      { 'reset_hunk' },
+      { 'toggle_view' },
+    })
   end
 
   self:_register_keymap(self._diff_component, 'n', '<enter>', function()

@@ -15,8 +15,6 @@ local library_path = libgit2_helper.library_path()
 if library_path then
   local git_repo = require('vgit.git.git_repo')
   local git_conflict = require('vgit.git.git_conflict')
-  require('vgit.libgit2.git_repo')
-  require('vgit.libgit2.git_conflict')
 
   describe('libgit2 git_repo:', function()
     local repo

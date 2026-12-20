@@ -401,12 +401,13 @@ describe('event:', function()
   end)
 
   describe('watch', function()
-    it('should coalesce a burst of fs events into one VGitChange', function()
+    it('should coalesce a burst of fs events into one VGitSync', function()
       local dir = vim.fn.tempname()
       vim.fn.mkdir(dir .. '/refs/heads', 'p')
-      local count = 0
-      local cleanup = event.custom_on('VGitChange', function()
+      local count, sync = 0, nil
+      local cleanup = event.custom_on('VGitSync', function(args)
         count = count + 1
+        sync = args.data
       end)
 
       event.watch(dir)
@@ -425,6 +426,9 @@ describe('event:', function()
       end, 10)
 
       eq(count, 1)
+      eq(dir, sync.git_dir)
+      assert.is_string(sync.filename)
+      assert.is_table(sync.event_name)
 
       cleanup()
       event.reset()
@@ -435,7 +439,7 @@ describe('event:', function()
       local dir = vim.fn.tempname()
       vim.fn.mkdir(dir, 'p')
       local count = 0
-      local cleanup = event.custom_on('VGitChange', function()
+      local cleanup = event.custom_on('VGitSync', function()
         count = count + 1
       end)
 

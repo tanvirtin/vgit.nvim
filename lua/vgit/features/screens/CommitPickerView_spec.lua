@@ -104,6 +104,9 @@ local SearchComponentMock = setmetatable({}, {
         return self._mounted
       end,
       set_loading = function() end,
+      set_keymap = function(self, opts, callback)
+        self[opts.key] = callback
+      end,
       set_items = function(_, items)
         set_items_called_with = items
       end,
@@ -294,7 +297,7 @@ describe('CommitPickerView:', function()
       eq(1, #mounted_props.items)
       eq('60vw', mounted_props.width)
       eq(15, mounted_props.max_height)
-      eq(25, mounted_props.page_size)
+      eq(100, mounted_props.page_size)
     end)
 
     it('should store repo_path', function()

@@ -41,7 +41,7 @@ git_buffer_store.register_events = event.async(function()
     if vim.bo.buftype == '' then update_branch(repository.current()) end
   end)
 
-  event.custom_on('VGitChange', function(args)
+  event.custom_on('VGitSync', function(args)
     git_buffer_store.sync(args.data and args.data.git_dir)
     update_branch(repository.current())
   end)

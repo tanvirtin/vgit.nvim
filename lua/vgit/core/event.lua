@@ -1,7 +1,8 @@
 local lazy = require('vgit.core.lazy')
+local runtime = require('vgit.core.task')
 
 local async = lazy('vgit.core.async')
-local git_repo = lazy('vgit.libgit2.git_repo')
+local git_repo = lazy('vgit.git.git_repo')
 local utils_math = lazy('vgit.core.utils.math')
 
 local _is_registered = false
@@ -70,7 +71,7 @@ local function safe_async_void(func)
       end, error_handler)
     end
 
-    vim.async.run(protected_func):on_complete(function(err)
+    runtime.run(protected_func):on_complete(function(err)
       if err ~= nil and not handled then error_handler(err) end
     end)
   end
@@ -290,7 +291,7 @@ function event.debounce_trailing_async(fn, ms)
   return event.debounce_trailing(event.async(fn), ms)
 end
 
-function event._schedule_change(git_dirname, state)
+function event._schedule_change(git_dirname, state, filename, event_name)
   local timer = state.timer
   if timer and not timer:is_closing() then
     timer:stop()
@@ -307,7 +308,7 @@ function event._schedule_change(git_dirname, state)
 
     vim.schedule(function()
       if _watchers[git_dirname] ~= state then return end
-      event.emit('VGitChange', { git_dir = git_dirname })
+      event.emit('VGitSync', { git_dir = git_dirname, filename = filename, event_name = event_name })
     end)
   end)
 end
@@ -316,12 +317,12 @@ function event._watch_path(path, git_dirname, state)
   local handle = vim.uv.new_fs_event()
   if not handle then return false end
 
-  local ok = handle:start(path, {}, function(err, filename)
+  local ok = handle:start(path, {}, function(err, filename, event_name)
     if err then return end
     if not filename then return end
     if filename:match('index%.lock$') then return end
 
-    event._schedule_change(git_dirname, state)
+    event._schedule_change(git_dirname, state, filename, event_name)
   end)
 
   if not ok then

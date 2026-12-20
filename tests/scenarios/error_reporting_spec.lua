@@ -46,7 +46,7 @@ describe('scenario: mutation failures', function()
 
     lock_index(s.world, main)
 
-    s.editor:keys('s')
+    s.editor:keys('S')
     s.editor:settle(1200)
 
     assert.is_truthy(s.observe.contains(s, 'Failed to stage file'), 'the stage failure should be reported')
@@ -112,7 +112,7 @@ describe('scenario: mutation failures', function()
     s.world:write(main .. '/junk.txt', { 'not committed' })
 
     open_status(s, main)
-    s.editor:keys('<leader>R')
+    s.editor:keys('R')
     s.editor:await_text('permanently delete untracked files')
     s.editor:keys('n<CR>')
     s.editor:settle()

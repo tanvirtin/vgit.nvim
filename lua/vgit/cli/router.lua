@@ -4,48 +4,28 @@ local console = lazy('vgit.core.console')
 
 local router = {}
 
-local COMMAND_MAP = {
-  link = 'vgit.cli.commands.link',
-  remote = 'vgit.cli.commands.remote',
-  diff = 'vgit.cli.commands.diff',
-  blame = 'vgit.cli.commands.blame',
-  hunk = 'vgit.cli.commands.hunk',
-  status = 'vgit.cli.commands.status',
-  show = 'vgit.cli.commands.show',
-  branch = 'vgit.cli.commands.branch',
-  log = 'vgit.cli.commands.log',
-  debug = 'vgit.cli.commands.debug',
-  stash = 'vgit.cli.commands.stash',
-  worktree = 'vgit.cli.commands.worktree',
-  commit = 'vgit.cli.commands.commit',
-}
-
-local SUBCOMMANDS = {
-  link = { 'copy', 'open' },
-  remote = { 'list', 'add', 'remove', 'rename', 'fetch', 'push', 'pull' },
-  debug = { 'on', 'off', 'status', 'open' },
-  stash = { 'add', 'apply', 'pop', 'drop', 'clear' },
-  worktree = { 'add', 'remove', 'switch' },
-}
-
-local RANGE_COMMANDS = {
-  buffer_history_preview = 'log',
-  buffer_blame_preview = 'blame',
-  blame = 'blame',
-  log = 'log',
-  link = 'link',
-}
+local porcelain = require('vgit.cli.GitPorcelain')()
 
 function router.has_command(name)
-  return COMMAND_MAP[name] ~= nil
+  return porcelain:get_command(name) ~= nil
 end
 
 function router.list_commands()
-  return vim.tbl_keys(COMMAND_MAP)
+  return porcelain:list_commands()
 end
 
-function router.get_subcommands(name)
-  return SUBCOMMANDS[name]
+function router.completions(name, prefix, first_arg)
+  local command = porcelain:get_command(name)
+  if not command then return {} end
+  if command.subcommands and not vim.startswith(prefix, '-') then return command.subcommands end
+  if not first_arg and not command.multiple_options then return {} end
+
+  local options = {}
+  for option in pairs(command.options or {}) do
+    options[#options + 1] = '--' .. option:gsub('_', '-')
+  end
+  table.sort(options)
+  return options
 end
 
 function router.execute(args, range)
@@ -60,13 +40,12 @@ function router.execute(args, range)
     table.insert(command_args, args[i])
   end
 
-  local handler_module = COMMAND_MAP[command]
-  if not handler_module then
+  if not router.has_command(command) then
     console.error('Unknown command: ' .. command)
     return
   end
 
-  local ok, handler = pcall(require, handler_module)
+  local ok, handler = pcall(require, 'vgit.cli.commands.' .. command)
   if not ok then
     console.error('Failed to load command: ' .. command .. ': ' .. tostring(handler))
     return
@@ -80,9 +59,9 @@ function router.execute(args, range)
 end
 
 function router.execute_range(args, first, last)
-  local command = RANGE_COMMANDS[args[1]]
-  if not command then return console.error('Ranges are supported for blame, log and link') end
-  router.execute({ command, unpack(args, 2) }, { first, last })
+  local command = porcelain:get_command(args[1])
+  if not command or not command.range then return console.error('Ranges are supported for blame, log and link') end
+  router.execute(args, { first, last })
 end
 
 return router

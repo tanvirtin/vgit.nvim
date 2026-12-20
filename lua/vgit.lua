@@ -16,7 +16,6 @@ local Hunks = lazy('vgit.features.buffer.Hunks')
 local hunks_setting = lazy('vgit.settings.hunks')
 local scene_setting = lazy('vgit.settings.scene')
 local signs_setting = lazy('vgit.settings.signs')
-local git_porcelain = lazy('vgit.cli.GitPorcelain')
 local symbols_setting = lazy('vgit.settings.symbols')
 local libgit2_setting = lazy('vgit.settings.libgit2')
 local display_service = lazy('vgit.ui.display_service')
@@ -124,13 +123,8 @@ local function register_modules()
   end)
   renderer.register_module()
 
-  local loaded, err = libgit2.register_module()
+  local _, err = libgit2.register_module()
   if err then console.error(err) end
-  if loaded then
-    require('vgit.libgit2.git_repo')
-    require('vgit.libgit2.git_diff')
-    require('vgit.libgit2.git_hunks')
-  end
 
   event.register_module()
 end
@@ -152,6 +146,7 @@ end
 local function configure_settings(config)
   local config_settings = legacy.translate_settings(config and config.settings or {})
 
+  require('vgit.settings.commit_picker'):assign(config_settings.commit_picker)
   hunks_setting:assign(config_settings.hunks)
 
   git_setting:assign(config_settings.git)
@@ -202,7 +197,9 @@ controller.execute_command = event.async(function(args)
   end
 
   local cmd = args.fargs[1]
-  if args.range and args.range > 0 then return router.execute_range(args.fargs, args.line1, args.line2) end
+  if args.range and args.range > 0 then
+    return router.execute_range(legacy.translate_range(args.fargs), args.line1, args.line2)
+  end
   if router.has_command(cmd) then return router.execute(args.fargs) end
 
   local commands = controller.commands()
@@ -226,40 +223,20 @@ function controller.autocomplete(arg_lead, cmd_line, _)
   local split_cmd = vim.split(cmd_line, '%s+')
 
   if #split_cmd == 2 then
-    local all_commands = vim.tbl_filter(function(name)
-      return not legacy.is_command(name)
-    end, vim.tbl_keys(controller.commands()))
+    local all_commands = vim.tbl_keys(controller.commands())
 
     vim.list_extend(all_commands, router.list_commands())
 
     return controller._match_commands(all_commands, arg_lead)
   end
 
-  local cmd = split_cmd[2]
-  local subcommands = router.get_subcommands(cmd)
-  if subcommands then return controller._match_commands(subcommands, arg_lead) end
-
-  if cmd == 'diff' or cmd == 'blame' or cmd == 'hunk' then
-    local porcelain = git_porcelain()
-    local command_def = porcelain:get_command(cmd)
-    if command_def and command_def.options then
-      local options = {}
-      for opt_name, _ in pairs(command_def.options) do
-        table.insert(options, '--' .. opt_name:gsub('_', '-'))
-      end
-      return vim.tbl_filter(function(opt)
-        return vim.startswith(opt, arg_lead)
-      end, options)
-    end
-  end
-
-  return {}
+  return controller._match_commands(router.completions(split_cmd[2], arg_lead, #split_cmd == 3), arg_lead)
 end
 
 function controller.setup(config)
   if setup_done then return end
-  if not vim.async then
-    vim.notify('VGit requires Neovim 0.13+ for vim.async, found ' .. tostring(vim.version()), vim.log.levels.ERROR)
+  if vim.fn.has('nvim-0.10') == 0 then
+    vim.notify('VGit requires Neovim 0.10+', vim.log.levels.ERROR)
     return
   end
   setup_done = true

@@ -3,8 +3,8 @@ local lazy = require('vgit.core.lazy')
 local Config = lazy('vgit.core.Config')
 
 return Config({
-  hunk_alignment = 'top',
-  hunk_alignment_offset = 3,
+  hunk_alignment = 'center',
+  hunk_alignment_offset = 0,
   keymaps = {
     stage = {
       key = 's',
@@ -20,15 +20,15 @@ return Config({
     },
 
     stage_hunk = {
-      key = '<leader>s',
+      key = 'gs',
       desc = 'Stage hunk',
     },
     unstage_hunk = {
-      key = '<leader>u',
+      key = 'gu',
       desc = 'Unstage hunk',
     },
     reset_hunk = {
-      key = '<leader>r',
+      key = 'gr',
       desc = 'Reset hunk',
     },
 
@@ -41,7 +41,7 @@ return Config({
       desc = 'Unstage all',
     },
     reset_all = {
-      key = '<leader>R',
+      key = 'R',
       desc = 'Reset all',
     },
     commit = {
@@ -49,7 +49,7 @@ return Config({
       desc = 'Commit',
     },
     commit_confirm = {
-      key = '<C-s>',
+      key = 'S',
       desc = 'Confirm commit',
     },
     commit_cancel = {
@@ -66,6 +66,7 @@ return Config({
       desc = 'Previous file',
     },
 
+    toggle_focus = { key = '<Tab>', desc = 'Switch focus between file list and diff' },
     toggle_view = {
       key = 't',
       desc = 'Toggle between staged/unstaged',

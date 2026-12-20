@@ -12,7 +12,8 @@ local hunk_timer = nil
 local statusline_state = {}
 
 local function redraw()
-  vim.cmd('redrawstatus')
+  -- Older editors can rethrow a pending message while redrawing.
+  pcall(vim.cmd, 'redrawstatus')
 end
 
 local function close_hunk_timer()

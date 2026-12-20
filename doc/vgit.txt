@@ -8,23 +8,23 @@ icons for status views are built in.
 ==============================================================================
 REQUIREMENTS                                                 *vgit-requirements*
 
-- Neovim >= 0.13 (VGit uses `vim.async`)
+- Neovim >= 0.10
 - Git >= 2.18.0
 - Linux (linux-gnu*) or macOS (Darwin)
 
-VGit requires no dependencies.
+No additional Neovim plugins are required. The libgit2 backend is optional.
 
 License: MIT
 
 ==============================================================================
 INSTALLATION                                                 *vgit-installation*
 
-Load VGit at startup and call |vgit-setup| once. Lazy loading is optional.
+Select the v2.0.0 release candidate branch and call |vgit-setup| once.
 
 With vim-plug: >
 
     call plug#begin()
-    Plug 'tanvirtin/vgit.nvim'
+    Plug 'tanvirtin/vgit.nvim', { 'branch': 'v2.0.0' }
     call plug#end()
 
     lua require('vgit').setup()
@@ -33,6 +33,7 @@ With lazy.nvim: >
 
     {
       'tanvirtin/vgit.nvim',
+      branch = 'v2.0.0',
       config = function() require('vgit').setup() end,
     }
 <
@@ -59,10 +60,11 @@ COMMANDS                                                         *vgit-commands*
         Run a VGit command or function. Tab completion lists them.
 
                                                                *:VGit-status*
-:VGit status
+:VGit status [--preview]
         Staged, unstaged and untracked changes of the workspace. Stage,
         unstage, reset, commit and stash files or hunks. Keys are set in
-        `settings.status_diff_view`.
+        `settings.status_diff_view`. Use `--preview` to focus the diff first.
+        Quitting from the current side opens the file at the selected line.
 
                                                                  *:VGit-diff*
 :VGit diff [--staged] [--buffer] [{ref}[..{ref}]] [-- {files}]
@@ -85,7 +87,8 @@ COMMANDS                                                         *vgit-commands*
         `:10,20VGit blame` shows just those lines.
 
                                                                   *:VGit-log*
-:VGit log [--buffer | {file}]
+:VGit log [--preview | --buffer | {file}]
+        Use `--preview` to start in normal mode with the first result selected.
         Searchable history of the current branch. Mark commits with <Tab> to
         open them together. With a file, every revision of that file in one
         view. `%` is the same as `--buffer`.
@@ -103,8 +106,9 @@ COMMANDS                                                         *vgit-commands*
         `settings.status_diff_view`.
 
                                                                 *:VGit-stash*
-:VGit stash [add | apply [{n}] | pop [{n}] | drop [{n}] | clear]
-        Opens the stash view, or runs the stash action directly. In the view,
+:VGit stash [--preview | add | apply [{n}] | pop [{n}] | drop [{n}] | clear]
+        Opens the stash view, or runs the stash action directly. Use
+        `--preview` to start in normal mode with the first stash selected.
         <Esc> leaves the search, `j`/`k` pick a stash, and the keys in
         `settings.stash_view` apply, pop, drop or clear it.
 
@@ -212,14 +216,15 @@ view has its own keys under settings.<view>.keymaps:
 
 Status (settings.status_diff_view) ~
   s / u / r            stage / unstage / reset file
-  <leader>s / u / r    stage / unstage / reset hunk
-  S / U / <leader>R    stage all / unstage all / reset all
-  C / <C-s> / q        commit / confirm / cancel
+  gs / gu / gr         stage / unstage / reset hunk
+  S / U / R            stage all / unstage all / reset all
+  <Tab>                switch focus between the file list and diff
+  C / S / q            commit / confirm in normal mode / cancel
   J / K                next / previous file
   t / n                toggle staged/unstaged / stash
 File diff (settings.file_diff_view) ~
-  s / u / r            stage / unstage / reset file
-  <leader>s / u / r    stage / unstage / reset hunk
+  S / U / R            stage / unstage / reset file
+  s / u / r            stage / unstage / reset hunk
   t                    toggle staged/unstaged
 Project diff (settings.project_diff_view) ~
   <cr>                 jump to file
@@ -232,8 +237,11 @@ Blame screen (settings.blame_view) ~
   d / D                commit diff / project diff
   <C-j> / <C-k>        next / previous segment
 Stash (settings.stash_view) ~
-  n / a / p            add / apply / pop
-  d / D                drop / clear all
+  A / a / p            add / apply / pop
+  d / C                drop / clear all
+Log (settings.commit_picker) ~
+  <Esc>                leave search
+  - / =                previous / next page in normal mode
 Hunks (settings.hunks) ~
   <C-j> / <C-k>        next / previous hunk
 Scene (settings.scene) ~
@@ -245,18 +253,18 @@ UPGRADING FROM V1                                               *vgit-upgrading*
 v1 configurations keep working. Each v1 name below still works and shows a
 deprecation notice once; they will be removed in v3.
 
-Requirements: Neovim 0.13+ (was 0.10+).
+VGit still supports Neovim 0.10 and later.
 
 v1 function                 v2 command ~
 buffer_hunk_preview         |:VGit-hunk|
 buffer_diff_preview         `:VGit diff --buffer`
 buffer_blame_preview        |:VGit-blame|
 buffer_history_preview      `:VGit log --buffer`
-project_diff_preview        |:VGit-status| or |:VGit-diff|
-project_logs_preview        |:VGit-log|
+project_diff_preview        `:VGit status --preview`
+project_logs_preview        `:VGit log --preview`
 project_commit_preview      |:VGit-commit|
 project_commits_preview     |:VGit-show|
-project_stash_preview       |:VGit-stash|
+project_stash_preview       `:VGit stash --preview`
 toggle_tracing              |:VGit-debug|
 
 v1 setting                  v2 setting ~
@@ -264,7 +272,7 @@ diff_preview                file_diff_view
 project_diff_preview        status_diff_view
 project_stash_preview       stash_view
 project_commit_preview      status_diff_view (`save` is `commit_confirm`)
-project_logs_preview        none
+project_logs_preview        commit_picker
 
 Keymaps are renamed with the setting: `buffer_stage` is `stage`,
 `buffer_unstage` is `unstage`, `buffer_reset` is `reset`, and
@@ -272,15 +280,8 @@ Keymaps are renamed with the setting: `buffer_stage` is `stage`,
 `next`/`previous` are `next_file`/`previous_file`. VGit lists any v1 setting
 it cannot map.
 
-Default keys that changed:
-- File diff: `s`/`u`/`r` act on the file (were `S`/`U`/`R`); `<leader>s`,
-  `<leader>u` and `<leader>r` act on the hunk (were `s`/`u`/`r`).
-- Status: hunk keys are `<leader>s`/`<leader>u`/`<leader>r` (were
-  `gs`/`gu`/`gr`); reset all is `<leader>R` (was `R`).
-- Stash: add is `n` (was `A`); clear is `D` (was `C`).
-- Commit: confirm is `<C-s>` (was `S`).
-
-Set the old keys in the v2 settings to keep them.
+The v1 default keys are preserved. In the commit editor, S saves in normal
+mode. Use <C-s> to confirm without leaving insert mode.
 
 ==============================================================================
 NAVIGATION                                                     *vgit-navigation*
@@ -463,12 +464,12 @@ Detailed configuration example: >
             },
             file_diff_view = { -- :VGit diff --buffer
               keymaps = {
-                stage = 's',
-                unstage = 'u',
-                reset = 'r',
-                stage_hunk = '<leader>s',
-                unstage_hunk = '<leader>u',
-                reset_hunk = '<leader>r',
+                stage = 'S',
+                unstage = 'U',
+                reset = 'R',
+                stage_hunk = 's',
+                unstage_hunk = 'u',
+                reset_hunk = 'r',
                 toggle_view = 't',
               },
             },
@@ -484,14 +485,15 @@ Detailed configuration example: >
                 stage = 's',
                 unstage = 'u',
                 reset = 'r',
-                stage_hunk = '<leader>s',
-                unstage_hunk = '<leader>u',
-                reset_hunk = '<leader>r',
+                stage_hunk = 'gs',
+                unstage_hunk = 'gu',
+                reset_hunk = 'gr',
                 stage_all = 'S',
                 unstage_all = 'U',
-                reset_all = '<leader>R',
+                reset_all = 'R',
                 commit = 'C',
-                commit_confirm = '<C-s>',
+                commit_confirm = 'S',
+                toggle_focus = '<Tab>',
                 commit_cancel = 'q',
                 next_file = 'J',
                 previous_file = 'K',
@@ -508,11 +510,11 @@ Detailed configuration example: >
             },
             stash_view = { -- :VGit stash
               keymaps = {
-                add = 'n',
+                add = 'A',
                 apply = 'a',
                 pop = 'p',
                 drop = 'd',
-                clear = 'D',
+                clear = 'C',
               },
             },
             blame_view = { -- :VGit blame --screen

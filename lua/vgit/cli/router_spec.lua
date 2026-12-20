@@ -15,12 +15,25 @@ describe('router:', function()
     last_error = nil
   end)
 
+  it('uses the registered handlers for completion and dispatch', function()
+    local names = router.list_commands()
+    for _, name in ipairs(names) do
+      assert.is_true(router.has_command(name))
+      assert.are_not.same({}, vim.api.nvim_get_runtime_file('lua/vgit/cli/commands/' .. name .. '.lua', false))
+    end
+    eq({}, router.completions('unknown', '', true))
+    eq({ '--preview' }, router.completions('stash', '--', true))
+    eq({}, router.completions('stash', '--', false))
+    eq({ '--buffer', '--cached', '--staged' }, router.completions('diff', '--', true))
+    eq({ '--screen' }, router.completions('blame', '--', true))
+  end)
+
   it('rejects ranges on commands that do not support them', function()
     router.execute_range({ 'status' }, 1, 2)
     eq('Ranges are supported for blame, log and link', last_error)
   end)
 
-  it('translates legacy ranges without modifying the original arguments', function()
+  it('forwards ranges without modifying the original arguments', function()
     local captured
     local original = package.loaded['vgit.cli.commands.log']
     package.loaded['vgit.cli.commands.log'] = {
@@ -28,11 +41,11 @@ describe('router:', function()
         captured = { args, range }
       end,
     }
-    local args = { 'buffer_history_preview', '--buffer' }
+    local args = { 'log', '--buffer' }
     router.execute_range(args, 3, 7)
     package.loaded['vgit.cli.commands.log'] = original
     eq({ { '--buffer' }, { 3, 7 } }, captured)
-    eq('buffer_history_preview', args[1])
+    eq('log', args[1])
   end)
 
   describe('execute', function()

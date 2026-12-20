@@ -60,6 +60,47 @@ describe('scenario: v1 configs keep working', function()
 end)
 
 describe('scenario: v1 feature parity', function()
+  for _, preview in ipairs({
+    { log = 'project_logs_preview', stash = 'project_stash_preview', setting = 'project_logs_preview' },
+    { log = 'log --preview', stash = 'stash --preview', setting = 'commit_picker' },
+  }) do
+    scenario.flow(preview.log .. ' pages through more than 100 commits without entering search', {
+      files = { ['a.txt'] = { 'one' } },
+      config = { settings = { [preview.setting] = { keymaps = { next = 'L', previous = 'H' } } } },
+      arrange = function(ctx)
+        for i = 1, 100 do
+          ctx.world:git(ctx.repo, 'commit', '-q', '--allow-empty', '-m', 'revision ' .. i)
+        end
+      end,
+      steps = {
+        { cd = '$repo' },
+        { dismiss = true },
+        { cmd = 'VGit ' .. preview.log },
+        { dismiss = true },
+        { await_text = 'revision 100' },
+        { keys = 'L' },
+        { await_text = 'initial' },
+        { keys = 'H' },
+        { await_text = 'revision 100' },
+      },
+      expect = { screen_has = { 'revision 100' } },
+    })
+
+    scenario.flow(preview.stash .. ' accepts normal-mode actions immediately', {
+      files = { ['f.txt'] = { 'base' } },
+      changes = { ['f.txt'] = { 'stashed' } },
+      stashes = { 'saved change' },
+      steps = {
+        { cd = '$repo' },
+        { cmd = 'VGit ' .. preview.stash },
+        { dismiss = true },
+        { await_text = 'saved change' },
+        { keys = 'p' },
+      },
+      expect = { file = { ['f.txt'] = { 'stashed' } } },
+    })
+  end
+
   scenario.flow('the log picker opens every commit marked with Tab', {
     files = { ['a.txt'] = { 'a' }, ['b.txt'] = { 'b' } },
     history = {
@@ -97,12 +138,81 @@ describe('scenario: v1 feature parity', function()
     },
   })
 
+  scenario.flow('S saves a commit only in normal mode', {
+    files = { ['f.txt'] = { 'one' } },
+    staged = { ['f.txt'] = { 'two' } },
+    steps = {
+      { cd = '$repo' },
+      { cmd = 'VGit project_commit_preview' },
+      { dismiss = true },
+      { await_text = '<Esc>q to cancel' },
+      { keys = 'Save Some Stuff<Esc>S' },
+      { settle = 800 },
+    },
+    expect = { git_status = '', git_log = { 'Save Some Stuff', 'initial' } },
+  })
+
+  for _, layout in ipairs({ 'unified', 'split' }) do
+    local focus = layout == 'split' and 'Z' or '<Tab>'
+    scenario.flow('switch focus and stage from the ' .. layout .. ' diff pane', {
+      files = { ['f.txt'] = { 'one' } },
+      changes = { ['f.txt'] = { 'two' } },
+      config = {
+        settings = {
+          scene = { diff_preference = layout },
+          project_diff_preview = layout == 'split' and { keymaps = { toggle_focus = { key = focus } } } or nil,
+        },
+      },
+      steps = {
+        { dismiss = true },
+        { open = 'status' },
+        { keys = focus },
+        { keys = focus },
+        { keys = focus },
+        {
+          run = function(ctx)
+            assert.are.equal('1', ctx.editor.terminal:rpc_eval('vim.fn.maparg(\'gs\', \'n\') ~= \'\' and 1 or 0'))
+          end,
+        },
+        { keys = 'S' },
+      },
+      expect = { git_status = 'M  f.txt' },
+    })
+  end
+
   local base = World.numbered_lines(40, 'line')
   local edited = vim.deepcopy(base)
   edited[2] = 'CHANGED 2'
   edited[38] = 'CHANGED 38'
 
-  scenario.flow('the file diff resets the hunk under the cursor with <leader>r', {
+  for _, command in ipairs({ 'project_diff_preview', 'status --preview' }) do
+    for _, layout in ipairs({ 'unified', 'split' }) do
+      scenario.flow(command .. ' returns to the selected line in ' .. layout, {
+        files = { ['f.txt'] = base },
+        changes = { ['f.txt'] = edited },
+        config = { settings = { scene = { diff_preference = layout } } },
+        steps = {
+          { cd = '$repo' },
+          { cmd = 'VGit ' .. command },
+          { dismiss = true },
+          { await_text = 'CHANGED 2' },
+          { search = 'CHANGED 38' },
+          { keys = '<Esc>' },
+          {
+            wait_until = function(ctx)
+              return ctx.editor.terminal:rpc_eval('vim.fn.expand(\'%:t\') .. \':\' .. vim.fn.line(\'.\')') == 'f.txt:38'
+            end,
+            desc = 'return to line 38 of f.txt',
+          },
+        },
+        assert = function(ctx)
+          assert.are.equal('unstaged', ctx.editor.terminal:rpc_eval('vim.b.vgit_last_entry_type'))
+        end,
+      })
+    end
+  end
+
+  scenario.flow('the file diff resets the hunk under the cursor with r', {
     files = { ['f.txt'] = base },
     changes = { ['f.txt'] = edited },
     steps = {
@@ -111,7 +221,7 @@ describe('scenario: v1 feature parity', function()
       { cmd = 'VGit diff --buffer' },
       { await_text = 'CHANGED 2' },
       { search = 'CHANGED 38' },
-      { keys = '<leader>r' },
+      { keys = 'r' },
       { keys = 'y<CR>' },
     },
     expect = {
@@ -199,7 +309,7 @@ describe('scenario: v1 feature parity', function()
     changes = { ['a.txt'] = { 'a2' }, ['b.txt'] = { 'b2' }, ['c.txt'] = { 'c2' } },
     steps = {
       { open = 'status' },
-      { focus = { mapped = '<leader>s' } },
+      { focus = { mapped = 'gs' } },
       { await_text = 'a2' },
       { keys = 'J' },
       { expect = { screen_has = { 'b2' }, screen_hasnt = { 'a2' } } },
@@ -219,7 +329,7 @@ describe('scenario: v1 feature parity', function()
       { cd = '$repo/dir' },
       { cmd = 'VGit status' },
       { await_text = 'Changes' },
-      { focus = { mapped = '<leader>s' } },
+      { focus = { mapped = 'gs' } },
       { keys = 's' },
     },
     expect = { git_status = 'M  dir/sub/f.txt' },
@@ -232,9 +342,9 @@ describe('scenario: v1 feature parity', function()
       { cd = '$repo/dir' },
       { cmd = 'VGit status' },
       { await_text = 'Changes' },
-      { focus = { mapped = '<leader>s' } },
+      { focus = { mapped = 'gs' } },
       { search = 'two' },
-      { keys = '<leader>s' },
+      { keys = 'gs' },
     },
     expect = { git_status = 'M  dir/sub/f.txt' },
   })
@@ -247,7 +357,7 @@ describe('scenario: v1 feature parity', function()
       { edit = 'sub/f.txt' },
       { cmd = 'VGit diff --buffer' },
       { await_text = 'two' },
-      { keys = 's' },
+      { keys = 'S' },
     },
     expect = { git_status = 'M  dir/sub/f.txt' },
   })

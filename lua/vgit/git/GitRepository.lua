@@ -27,7 +27,7 @@ local GitRemote_class = lazy('vgit.git.GitRemote')
 local git_submodule = lazy('vgit.git.git_submodule')
 local GitWorkingTree = lazy('vgit.git.GitWorkingTree')
 local GitSubmodule_class = lazy('vgit.git.GitSubmodule')
-local git_conflict_mod = lazy('vgit.libgit2.git_conflict')
+local git_conflict_mod = lazy('vgit.git.git_conflict')
 
 local GitRepository = Object:extend()
 

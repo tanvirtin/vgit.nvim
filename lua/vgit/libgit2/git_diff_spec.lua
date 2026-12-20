@@ -81,8 +81,6 @@ if library_path then
   local git_diff = require('vgit.git.git_diff')
   local git_hunks = require('vgit.git.git_hunks')
   local git_setting = require('vgit.settings.git')
-  require('vgit.libgit2.git_diff')
-  require('vgit.libgit2.git_hunks')
 
   describe('libgit2 diff:', function()
     local repo

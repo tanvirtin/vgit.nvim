@@ -39,7 +39,8 @@ function CommitComponent:on_mount()
       if self.props.on_confirm then self.props.on_confirm() end
     end
     el:on('BufWriteCmd', confirm)
-    el:set_keymap({ mode = { 'n', 'i' }, key = confirm_key, desc = 'Confirm commit' }, confirm)
+    el:set_keymap({ mode = { 'n', 'i' }, key = '<C-s>', desc = 'Confirm commit' }, confirm)
+    if confirm_key ~= '<C-s>' then el:set_keymap('n', confirm_key, confirm, 'Confirm commit') end
 
     el:set_keymap({ mode = 'n', key = cancel_key, desc = 'Cancel commit' }, function()
       if self.props.on_cancel then self.props.on_cancel() end

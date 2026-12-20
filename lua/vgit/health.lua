@@ -3,11 +3,8 @@ local health = {}
 health.check = function()
   vim.health.start('Neovim version')
   local version_str = tostring(vim.version())
-  if not vim.async then
-    vim.health.error(
-      'Neovim 0.13+ is required for vim.async, found ' .. version_str,
-      { 'Upgrade Neovim to 0.13 or later' }
-    )
+  if vim.fn.has('nvim-0.10') == 0 then
+    vim.health.error('Neovim 0.10+ is required, found ' .. version_str)
   else
     vim.health.ok('Neovim ' .. version_str)
   end

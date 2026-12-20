@@ -93,9 +93,9 @@ describe('scenario: hunk operations', function()
     changes = { ['f.txt'] = edited },
     steps = {
       { open = 'status' },
-      { focus = { mapped = '<leader>s' } },
+      { focus = { mapped = 'gs' } },
       { search = 'CHANGED 2' },
-      { keys = '<leader>s' },
+      { keys = 'gs' },
     },
     assert = function(ctx)
       local staged = ctx.world:git(ctx.repo, 'diff', '--cached', '--unified=0')
@@ -109,9 +109,9 @@ describe('scenario: hunk operations', function()
     changes = { ['f.txt'] = edited },
     steps = {
       { open = 'status' },
-      { focus = { mapped = '<leader>s' } },
+      { focus = { mapped = 'gs' } },
       { search = 'CHANGED 38' },
-      { keys = '<leader>r' },
+      { keys = 'gr' },
       { keys = 'y<CR>' },
     },
     assert = function(ctx)

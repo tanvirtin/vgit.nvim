@@ -20,6 +20,8 @@ function log_command.parse_args(args)
   for _, arg in ipairs(args or {}) do
     if arg == '--buffer' or arg == '%' then
       opts.buffer = true
+    elseif arg == '--preview' then
+      opts.preview = true
     elseif arg:match('^%-') then
       table.insert(opts.flags, arg)
     else
@@ -96,6 +98,7 @@ log_command.execute = event.async(function(args, range)
   end
 
   display_service.show_log({
+    start_normal = opts.preview,
     commits = commits,
     history = history,
     repo_path = repo:get_path(),

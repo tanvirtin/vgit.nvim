@@ -36,6 +36,72 @@ describe('legacy:', function()
   end)
 
   describe('translate_settings', function()
+    it('keeps every v1 preview action and its default key', function()
+      -- Defaults from main at 2598a88f. Catch removed actions as well as remapped keys.
+      local defaults = {
+        project_diff_preview = {
+          keymaps = {
+            buffer_hunk_reset = 'gr',
+            buffer_hunk_stage = 'gs',
+            buffer_hunk_unstage = 'gu',
+            buffer_reset = 'r',
+            buffer_stage = 's',
+            buffer_unstage = 'u',
+            commit = 'C',
+            next = 'J',
+            previous = 'K',
+            reset_all = 'R',
+            stage_all = 'S',
+            toggle_focus = '<Tab>',
+            unstage_all = 'U',
+          },
+        },
+        project_logs_preview = {
+          keymaps = {
+            next = '=',
+            previous = '-',
+          },
+        },
+        project_stash_preview = {
+          keymaps = {
+            add = 'A',
+            apply = 'a',
+            clear = 'C',
+            drop = 'd',
+            pop = 'p',
+          },
+        },
+        project_commit_preview = {
+          keymaps = {
+            save = 'S',
+          },
+        },
+        diff_preview = {
+          keymaps = {
+            buffer_hunk_reset = 'r',
+            buffer_hunk_stage = 's',
+            buffer_hunk_unstage = 'u',
+            buffer_stage = 'S',
+            buffer_unstage = 'U',
+            reset = 'R',
+            toggle_view = 't',
+          },
+        },
+      }
+
+      local settings = legacy.translate_settings(defaults)
+      eq({}, notifications)
+      for name, config in pairs(defaults) do
+        local spec = legacy.SETTINGS[name]
+        local keys = require('vgit.settings.' .. spec.setting):get('keymaps')
+        for action, expected in pairs(config.keymaps) do
+          local target = spec.keymaps[action]
+          eq(expected, settings[spec.setting].keymaps[target])
+          eq(expected, require('vgit.core.keymap').get_key(keys[target]), name .. '.' .. action)
+        end
+      end
+    end)
+
     it('should leave settings without legacy keys untouched and silent', function()
       local settings = { live_blame = { enabled = false } }
 
@@ -99,17 +165,22 @@ describe('legacy:', function()
       eq({ keymaps = { add = 'n', clear = 'C' } }, translated.stash_view)
     end)
 
-    it('should report legacy settings that have no equivalent in one message', function()
+    it('preserves focus and log pagination mappings', function()
       local translated = legacy.translate_settings({
-        project_logs_preview = { keymaps = { next = '=' } },
+        project_logs_preview = { keymaps = { next = '=', previous = '-' } },
         project_diff_preview = { keymaps = { toggle_focus = '<Tab>' } },
       })
 
-      assert.is_nil(translated.project_logs_preview)
-      eq({ keymaps = {} }, translated.status_diff_view)
+      eq({ next = '=', previous = '-' }, translated.commit_picker.keymaps)
+      eq('<Tab>', translated.status_diff_view.keymaps.toggle_focus)
+      eq({}, notifications)
+    end)
+
+    it('reports unknown options together', function()
+      legacy.translate_settings({ project_logs_preview = { unknown = true, other = true } })
       eq(1, #notifications)
-      assert.matches('settings%.project_diff_preview%.keymaps%.toggle_focus', notifications[1])
-      assert.matches('settings%.project_logs_preview%.keymaps%.next', notifications[1])
+      assert.matches('project_logs_preview%.unknown', notifications[1])
+      assert.matches('project_logs_preview%.other', notifications[1])
     end)
 
     it('should not mutate the user config', function()
@@ -122,6 +193,14 @@ describe('legacy:', function()
   end)
 
   describe('build_commands', function()
+    it('translates ranged previews without modifying the command arguments', function()
+      local args = { 'buffer_history_preview', '--buffer' }
+      eq({ 'log', '--buffer' }, legacy.translate_range(args))
+      eq('buffer_history_preview', args[1])
+      eq({ 'blame' }, legacy.translate_range({ 'buffer_blame_preview' }))
+      eq({ 'link', 'copy' }, legacy.translate_range({ 'link', 'copy' }))
+    end)
+
     it('should route each legacy command to its porcelain command', function()
       local commands = legacy.build_commands()
 
@@ -140,9 +219,9 @@ describe('legacy:', function()
         { 'diff', '--buffer' },
         { 'blame' },
         { 'log', '--buffer' },
-        { 'status' },
-        { 'log' },
-        { 'stash' },
+        { 'status', '--preview' },
+        { 'log', '--preview' },
+        { 'stash', '--preview' },
         { 'commit' },
         { 'show', 'abc1234' },
       }, routed)

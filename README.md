@@ -4,21 +4,21 @@ Git views for Neovim: status and commits, diffs, hunk actions, blame, history, s
 
 ## Requirements
 
-- Neovim >= 0.13 (VGit uses `vim.async`)
+- Neovim >= 0.10
 - Git >= 2.18.0
 - Linux (`linux-gnu*`) or macOS (`Darwin`)
 
-VGit requires no dependencies.
+No additional Neovim plugins are required. The libgit2 backend is optional.
 
 ## Installation
 
-Load VGit at startup and call `setup()` once. Lazy loading is optional.
+These examples select the `v2.0.0` release candidate branch. The default branch still runs v1. Call `setup()` once.
 
 vim-plug:
 
 ```vim
 call plug#begin()
-Plug 'tanvirtin/vgit.nvim'
+Plug 'tanvirtin/vgit.nvim', { 'branch': 'v2.0.0' }
 call plug#end()
 
 lua require('vgit').setup()
@@ -29,6 +29,7 @@ packer.nvim:
 ```lua
 use {
   'tanvirtin/vgit.nvim',
+  branch = 'v2.0.0',
   config = function() require("vgit").setup() end,
 }
 ```
@@ -38,6 +39,7 @@ lazy.nvim:
 ```lua
 {
   'tanvirtin/vgit.nvim',
+  branch = 'v2.0.0',
   config = function() require("vgit").setup() end,
 }
 ```
@@ -101,7 +103,7 @@ require('vgit').setup({
 | `:VGit log [--buffer \| <file>]`                                           | Searchable history of the current branch. Mark commits with `<Tab>` to open them together. With a file, shows every revision of that file.                   |
 | `:VGit show [<commit>...] [-- <files>]`                                    | Changes of one or more commits (default `HEAD`), optionally only `<files>`.                                                                                  |
 | `:VGit commit`                                                             | Commit staged changes with `:write` or `<C-s>`.                                                                                                              |
-| `:VGit stash [add \| apply [n] \| pop [n] \| drop [n] \| clear]`           | Open the stash view or run a stash action directly. In the view, `<Esc>` leaves search, `j`/`k` pick a stash, and `a`/`p`/`d`/`D` apply, pop, drop or clear. |
+| `:VGit stash [add \| apply [n] \| pop [n] \| drop [n] \| clear]`           | Open the stash view or run a stash action directly. In the view, `<Esc>` leaves search, `j`/`k` pick a stash, and `a`/`p`/`d`/`C` apply, pop, drop or clear. |
 | `:10,20VGit blame`                                                         | Show blame for the selected lines.                                                                                                                           |
 | `:10,20VGit log`                                                           | List commits that changed those lines with `git log -L`.                                                                                                     |
 | `:[range]VGit link [copy \| open] [remote]`                                | Copy or open a GitHub.com or GitLab.com permalink for the current line or range at `HEAD`. Defaults to `origin`.                                             |
@@ -117,12 +119,13 @@ Global hunk navigation is configured through `setup({ keymaps = ... })`. Each vi
 
 | View                               | Default keys                                                                                                                                                                                                                |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status (`status_diff_view`)        | `s`/`u`/`r` stage/unstage/reset file · `<leader>s`/`<leader>u`/`<leader>r` hunk · `S`/`U`/`<leader>R` all · `C` commit · `<C-s>` confirm · `q` cancel · `J`/`K` next/previous file · `t` toggle staged/unstaged · `n` stash |
-| File diff (`file_diff_view`)       | `s`/`u`/`r` file · `<leader>s`/`<leader>u`/`<leader>r` hunk · `t` toggle staged/unstaged                                                                                                                                    |
+| Status (`status_diff_view`)        | `s`/`u`/`r` file · `gs`/`gu`/`gr` hunk · `S`/`U`/`R` all · `<Tab>` switch focus · `C` commit · `S` confirm in normal mode · `<C-s>` save · `q` cancel · `J`/`K` next/previous file · `t` toggle staged/unstaged · `n` stash |
+| File diff (`file_diff_view`)       | `S`/`U`/`R` stage/unstage/reset file · `s`/`u`/`r` stage/unstage/reset hunk · `t` toggle staged/unstaged                                                                                                                    |
+| Log (`commit_picker`)              | `<Esc>` leave search · `-`/`=` previous/next page in normal mode                                                                                                                                                            |
 | Project diff (`project_diff_view`) | `<cr>` jump to file · `x` toggle split/unified · `b` blame                                                                                                                                                                  |
 | Hunk lens (`hunk_lens`)            | `s` stage hunk · `r` reset hunk · `<enter>` jump to hunk                                                                                                                                                                    |
 | Blame screen (`blame_view`)        | `<CR>` parent commit · `<BS>` child commit · `d` commit diff · `D` project diff · `<C-j>`/`<C-k>` next/previous segment                                                                                                     |
-| Stash (`stash_view`)               | `n` add · `a` apply · `p` pop · `d` drop · `D` clear all                                                                                                                                                                    |
+| Stash (`stash_view`)               | `A` add · `a` apply · `p` pop · `d` drop · `C` clear all                                                                                                                                                                    |
 | Hunks (`hunks`)                    | `<C-j>` next hunk · `<C-k>` previous hunk                                                                                                                                                                                   |
 | Scene (`scene`)                    | `<esc>` quit the current view                                                                                                                                                                                               |
 
@@ -196,9 +199,17 @@ set statusline+=%{exists('b:vgit_status')?printf('+%d\ ~%d\ -%d',b:vgit_status.a
 
 ## Upgrading from v1
 
-v1 configurations keep working and show a one-time deprecation notice. VGit v2 requires Neovim 0.13+. Preview functions became `:VGit` commands, and v1 function and setting names are mapped automatically.
+v1 configurations still work. Deprecated names show a one-time notice with the replacement command. Use these commands to keep the same starting focus and keyboard controls.
 
-Run `:help vgit-upgrading` for function and setting mappings and the default keys that changed.
+| v1 function             | Replacement              |
+| ----------------------- | ------------------------ |
+| `project_diff_preview`  | `:VGit status --preview` |
+| `project_logs_preview`  | `:VGit log --preview`    |
+| `project_stash_preview` | `:VGit stash --preview`  |
+
+With `--preview`, status opens on the diff and quitting from the current side jumps to the selected line. Log and stash open in normal mode so you can act on results immediately. Without the flag, status starts on the file list and the pickers start in search.
+
+Run `:help vgit-upgrading` for function and setting mappings and default keymaps.
 
 ## Development
 

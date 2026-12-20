@@ -15,12 +15,12 @@ describe('scenario: interactive flows', function()
     },
   })
 
-  scenario.flow('reset everything with <leader>R after confirming', {
+  scenario.flow('reset everything with R after confirming', {
     files = { ['file.txt'] = { 'base' } },
     changes = { ['file.txt'] = { 'changed' } },
     steps = {
       { open = 'status' },
-      { keys = '<leader>R' },
+      { keys = 'R' },
       { await_text = '(y/N)' },
       { keys = 'y<CR>' },
     },

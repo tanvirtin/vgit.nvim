@@ -1,6 +1,8 @@
 local lazy = require('vgit.core.lazy')
 
 local View = lazy('vgit.ui.View')
+local keymap = lazy('vgit.core.keymap')
+local picker_setting = lazy('vgit.settings.commit_picker')
 local event = lazy('vgit.core.event')
 local console = lazy('vgit.core.console')
 local display_service = lazy('vgit.ui.display_service')
@@ -65,7 +67,9 @@ function CommitPickerView:create(data)
     items = items,
     width = '60vw',
     max_height = 15,
-    page_size = 25,
+    page_size = 100,
+    escape_to_normal = true,
+    start_normal = data.start_normal,
     placeholder = 'No commits found',
     on_search_async = debounced_search,
     on_select = function(value)
@@ -86,6 +90,16 @@ function CommitPickerView:create(data)
     component = self._search_component,
     mode = 'popup',
   })
+
+  local keys = picker_setting:get('keymaps')
+  for action, direction in pairs({ previous = -1, next = 1 }) do
+    local key = keymap.get_key(keys[action])
+    if key then
+      self._search_component:set_keymap({ mode = 'n', key = key }, function()
+        self._search_component:move_page(direction)
+      end)
+    end
+  end
 
   return true
 end

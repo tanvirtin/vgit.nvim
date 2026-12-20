@@ -4,25 +4,36 @@ local Object = lazy('vgit.core.Object')
 
 local GitPorcelain = Object:extend()
 
+-- Each key corresponds to a handler in vgit.cli.commands.
 local GIT_COMMANDS = {
+  branch = {},
+  commit = {},
+  hunk = {},
+  show = {},
+  debug = { subcommands = { 'on', 'off', 'status', 'open' } },
+  link = { range = true, subcommands = { 'copy', 'open' } },
+  remote = { subcommands = { 'list', 'add', 'remove', 'rename', 'fetch', 'push', 'pull' } },
+  worktree = { subcommands = { 'add', 'remove', 'switch' } },
+  status = {
+    options = { preview = { type = 'boolean', description = 'Focus the diff on open' } },
+  },
+  log = {
+    range = true,
+    options = {
+      buffer = { type = 'boolean', description = 'Show history for the current buffer' },
+      preview = { type = 'boolean', description = 'Start in normal mode' },
+    },
+  },
+  stash = {
+    subcommands = { 'add', 'apply', 'pop', 'drop', 'clear' },
+    options = { preview = { type = 'boolean', description = 'Start in normal mode' } },
+  },
   diff = {
-    description = 'Show changes between commits, commit and working tree, etc',
+    multiple_options = true,
+    description = 'Show working, staged or committed changes',
     options = {
       cached = { type = 'boolean', description = 'Show staged changes' },
       staged = { type = 'boolean', description = 'Alias for --cached' },
-
-      name_only = { type = 'boolean', description = 'Show only names of changed files' },
-      name_status = { type = 'boolean', description = 'Show names and status of changed files' },
-      stat = { type = 'boolean', description = 'Show diffstat' },
-      numstat = { type = 'boolean', description = 'Show numeric diffstat' },
-      shortstat = { type = 'boolean', description = 'Show short diffstat' },
-      summary = { type = 'boolean', description = 'Show summary' },
-
-      unified = { type = 'number', description = 'Number of context lines', default = 3 },
-      no_unified = { type = 'boolean', description = 'No context lines' },
-      raw = { type = 'boolean', description = 'Raw format' },
-      patch_with_raw = { type = 'boolean', description = 'Patch + raw format' },
-      patch_with_stat = { type = 'boolean', description = 'Patch + stat format' },
 
       buffer = {
         type = 'number',
@@ -30,33 +41,23 @@ local GIT_COMMANDS = {
         optional_value = true,
         default_when_present = 0,
       },
-
-      split = { type = 'boolean', description = 'Split view layout' },
-      unified_view = { type = 'boolean', description = 'Unified view layout' },
-      lens = { type = 'boolean', description = 'Lens mode' },
-      screen = { type = 'boolean', description = 'Screen mode (default)' },
     },
   },
 
   blame = {
+    range = true,
     description = 'Show what revision and author last modified the current line',
     options = {
-      line = { type = 'number', description = 'Line number to blame (defaults to current cursor line)' },
-
-      C = { type = 'boolean', description = 'Find copies' },
-      M = { type = 'boolean', description = 'Find moves' },
-
-      w = { type = 'boolean', description = 'Ignore whitespace' },
-      show_email = { type = 'boolean', description = 'Show email' },
-      date = { type = 'string', description = 'Date format' },
-
-      lens = { type = 'boolean', description = 'Lens mode' },
-      screen = { type = 'boolean', description = 'Screen mode (default)' },
+      screen = { type = 'boolean', description = 'Open the full blame screen' },
     },
   },
 }
 
 GitPorcelain._commands = GIT_COMMANDS
+
+function GitPorcelain:list_commands()
+  return vim.tbl_keys(self._commands)
+end
 
 function GitPorcelain:get_command(command_name)
   return self._commands[command_name]

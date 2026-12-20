@@ -5,12 +5,12 @@ local View = lazy('vgit.ui.View')
 local utils = lazy('vgit.core.utils')
 local event = lazy('vgit.core.event')
 local keymap = lazy('vgit.core.keymap')
+local scene_setting = lazy('vgit.settings.scene')
 local console = lazy('vgit.core.console')
 local navigation = lazy('vgit.core.navigation')
 local repository = lazy('vgit.git.repository')
 local git_conflict = lazy('vgit.git.git_conflict')
 local GitStatusStream = lazy('vgit.git.GitStatusStream')
-local hunks_setting = lazy('vgit.settings.hunks')
 local LayoutSpec = lazy('vgit.ui.layout.LayoutSpec')
 local statusline = lazy('vgit.core.statusline_state')
 local TreeComponent = lazy('vgit.ui.components.TreeComponent')
@@ -661,69 +661,12 @@ function StatusDiffView:reset_entry()
   end, repo)
 end
 
-function StatusDiffView:_is_commit_split_open()
-  return self._commit_view and self._commit_view:is_valid() or false
-end
-
-function StatusDiffView:_close_commit_split()
-  if self._commit_view then
-    self._commit_view:destroy()
-    self._commit_view = nil
-  end
-end
-
-function StatusDiffView:_confirm_commit(repo)
-  if not self._commit_view or not self._commit_view:is_valid() then return end
-  local lines = self._commit_view:get_lines()
-
-  local message_lines = {}
-  for _, line in ipairs(lines) do
-    if not vim.startswith(line, '#') then message_lines[#message_lines + 1] = line end
-  end
-
-  local message = table.concat(message_lines, '\n')
-  message = message:match('^%s*(.-)%s*$') or ''
-
-  if message == '' then
-    self:_close_commit_split()
-    console.info('Commit cancelled: empty message')
-    return
-  end
-
-  if not repo then
-    local repo_err
-    repo, repo_err = self:_get_repo()
-    if repo_err then
-      console.error(repo_err)
-      return
-    end
-  end
-
-  local _, err = repo:commit(message)
-  if err then
-    console.error(err)
-    return
-  end
-
-  self:_close_commit_split()
-  console.info('Changes committed successfully')
-end
-
 function StatusDiffView:commit()
   event.await()
-
-  if self:_is_commit_split_open() then
+  if self._commit_view and self._commit_view:is_valid() then
     self._commit_view:focus()
     return
   end
-
-  local diff_keymaps = status_diff_view_setting:get('keymaps')
-  local confirm_key = keymap.get_key(diff_keymaps.commit_confirm) or '<C-s>'
-  local cancel_key = keymap.get_key(diff_keymaps.commit_cancel) or 'q'
-
-  local lines = { '' }
-  lines[#lines + 1] = '# Press ' .. confirm_key .. ' to confirm, <Esc>' .. cancel_key .. ' to cancel.'
-  lines[#lines + 1] = '# Lines starting with # will be ignored.'
 
   local repo, err = self:_get_selected_repo()
   if err then
@@ -731,45 +674,11 @@ function StatusDiffView:commit()
     return
   end
 
-  local refs = repo:refs()
-  if refs then
-    local branch = refs:current_branch()
-    if branch then
-      lines[#lines + 1] = '#'
-      lines[#lines + 1] = '# On branch ' .. branch
-    end
-  end
-
-  for _, group in ipairs(self:_sections_for(repo)) do
-    if group.entries and #group.entries > 0 then
-      lines[#lines + 1] = '#'
-      lines[#lines + 1] = '# ' .. group.title .. ':'
-      for _, entry in ipairs(group.entries) do
-        if entry.status then lines[#lines + 1] = '#   ' .. entry.status.value .. ' ' .. entry.status.filename end
-      end
-    end
-  end
-
   self._commit_view = CommitView()
-  self._commit_view:create({
-    filetype = 'gitcommit',
-    confirm_key = confirm_key,
-    cancel_key = cancel_key,
-    on_confirm = function()
-      self:_confirm_commit(repo)
-    end,
-    on_cancel = function()
-      self:_close_commit_split()
-      console.info('Commit cancelled')
-    end,
-  })
-
-  self._commit_view:set_lines(lines)
-  self._commit_view:set_cursor({ 1, 0 })
-  self._commit_view:start_insert()
+  self._commit_view:open(repo, self:_sections_for(repo))
 end
 
-function StatusDiffView:open_file()
+function StatusDiffView:open_file(cursor_lnum)
   local entry = self:get_current_entry()
   if not self:_is_valid_entry(entry) then return end
 
@@ -781,8 +690,10 @@ function StatusDiffView:open_file()
   self:destroy()
   event.await()
 
-  local lnum = mark and mark.top_relative or nil
+  local lnum = cursor_lnum or (mark and mark.top_relative)
   navigation.open_file(filename, lnum, 'center')
+  if self._data and self._data.preview then vim.b.vgit_last_entry_type = entry.type end
+  event.emit('VGitSync')
 end
 
 function StatusDiffView:_handle_file_selection_change(item)
@@ -1020,69 +931,48 @@ end
 
 function StatusDiffView:setup_keymaps()
   local diff_keymaps = status_diff_view_setting:get('keymaps')
-  local hunks_keymaps = hunks_setting:get('keymaps')
 
   self:_setup_quit_keymap()
 
-  local stage_hunk_key = keymap.get_key(diff_keymaps.stage_hunk)
-  if stage_hunk_key then
-    self:_register_keymap(self._diff_component, 'n', stage_hunk_key, function()
-      self:stage_hunk()
+  if self._data and self._data.preview then
+    local current = self._diff_component
+    if self._opts.layout_type == self.LAYOUT_SPLIT then current = current:get_component('current') end
+    local quit = keymap.get_key(scene_setting:get('keymaps').quit)
+    if quit then
+      current:set_keymap(
+        { mode = 'n', key = quit },
+        event.async(function()
+          self:open_file(current:get_file_lnum())
+        end)
+      )
+    end
+  end
+
+  local focus_key = keymap.get_key(diff_keymaps.toggle_focus)
+  if focus_key then
+    self._tree_component:set_keymap({ mode = 'n', key = focus_key }, function()
+      self._diff_component:focus()
+      self:restore_hunk_position(1)
+    end)
+    self._diff_component:set_keymap({ mode = 'n', key = focus_key }, function()
+      self._tree_component:focus()
     end)
   end
 
-  local unstage_hunk_key = keymap.get_key(diff_keymaps.unstage_hunk)
-  if unstage_hunk_key then
-    self:_register_keymap(self._diff_component, 'n', unstage_hunk_key, function()
-      self:unstage_hunk()
-    end)
-  end
-
-  local reset_hunk_key = keymap.get_key(diff_keymaps.reset_hunk)
-  if reset_hunk_key then
-    self:_register_keymap(self._diff_component, 'n', reset_hunk_key, function()
-      self:reset_hunk()
-    end)
-  end
-
-  local stage_file_key = keymap.get_key(diff_keymaps.stage)
-  if stage_file_key then
-    self:_register_keymap(self._diff_component, 'n', stage_file_key, function()
-      self:stage_entry({ follow_same_file = true })
-    end)
-  end
-
-  local unstage_file_key = keymap.get_key(diff_keymaps.unstage)
-  if unstage_file_key then
-    self:_register_keymap(self._diff_component, 'n', unstage_file_key, function()
-      self:unstage_entry({ follow_same_file = true })
-    end)
-  end
-
-  local reset_file_key = keymap.get_key(diff_keymaps.reset)
-  if reset_file_key then
-    self:_register_keymap(self._diff_component, 'n', reset_file_key, function()
-      self:reset_entry()
-    end)
-  end
+  self:_register_diff_actions(diff_keymaps, {
+    { 'stage_all' },
+    { 'unstage_all' },
+    { 'reset_all' },
+    { 'commit' },
+    { 'stage_hunk' },
+    { 'unstage_hunk' },
+    { 'reset_hunk' },
+    { 'stage', 'stage_entry', { follow_same_file = true } },
+    { 'unstage', 'unstage_entry', { follow_same_file = true } },
+    { 'reset', 'reset_entry' },
+  })
 
   self:_setup_hunk_navigation_keymaps()
-
-  local down_key = keymap.get_key(hunks_keymaps.down)
-  if down_key then
-    local down_fn = event.async(function()
-      self:hunk_down()
-    end)
-    if self._tree_component:is_valid() then self._tree_component:set_keymap({ mode = 'n', key = down_key }, down_fn) end
-  end
-
-  local up_key = keymap.get_key(hunks_keymaps.up)
-  if up_key then
-    local up_fn = event.async(function()
-      self:hunk_up()
-    end)
-    if self._tree_component:is_valid() then self._tree_component:set_keymap({ mode = 'n', key = up_key }, up_fn) end
-  end
 
   local stash_key = keymap.get_key(diff_keymaps.stash)
   if stash_key then
@@ -1107,10 +997,7 @@ function StatusDiffView:setup_keymaps()
       end
       self._refreshing = false
     end)
-    self._diff_component:set_keymap({ mode = 'n', key = stash_key }, stash_fn)
-    if self._tree_component:is_valid() then
-      self._tree_component:set_keymap({ mode = 'n', key = stash_key }, stash_fn)
-    end
+    self:set_keymap({ { mode = 'n', key = stash_key, handler = stash_fn } })
   end
 
   for action, direction in pairs({ next_file = 'down', previous_file = 'up' }) do
@@ -1119,8 +1006,7 @@ function StatusDiffView:setup_keymaps()
       local move_fn = event.async(function()
         self:move_to_file(direction)
       end)
-      self._diff_component:set_keymap({ mode = 'n', key = key }, move_fn)
-      if self._tree_component:is_valid() then self._tree_component:set_keymap({ mode = 'n', key = key }, move_fn) end
+      self:set_keymap({ { mode = 'n', key = key, handler = move_fn } })
     end
   end
 
@@ -1129,10 +1015,7 @@ function StatusDiffView:setup_keymaps()
     local toggle_view_fn = function()
       self:toggle_view()
     end
-    self._diff_component:set_keymap({ mode = 'n', key = toggle_view_key }, toggle_view_fn)
-    if self._tree_component:is_valid() then
-      self._tree_component:set_keymap({ mode = 'n', key = toggle_view_key }, toggle_view_fn)
-    end
+    self:set_keymap({ { mode = 'n', key = toggle_view_key, handler = toggle_view_fn } })
   end
 
   self:_register_keymap(self._diff_component, 'n', '<enter>', function()
@@ -1276,7 +1159,8 @@ function StatusDiffView:_create_view(data)
     local moved = false
     if data.current_filename then
       moved = self._tree_component:move_to(function(status, entry_type, _, entry)
-        return status.filename == data.current_filename and entry_type == 'unstaged' and in_repo(entry, repo)
+        local preferred = self._data.last_entry_type or 'unstaged'
+        return status.filename == data.current_filename and entry_type == preferred and in_repo(entry, repo)
       end)
       if not moved then
         moved = self._tree_component:move_to(function(status, _, _, entry)
@@ -1287,9 +1171,11 @@ function StatusDiffView:_create_view(data)
 
     if not moved then
       self._initial_cursor_lnum = nil
-      self._tree_component:move_to(function(status)
-        return status ~= nil
-      end)
+      if not self:_move_to_first_entry_of_type('unstaged') then self:_move_to_first_entry() end
+    end
+    if self._data.preview then
+      on_move_fn(self._tree_component:get_current_list_item())
+      self._diff_component:focus()
     end
   end
 
@@ -1352,7 +1238,7 @@ end
 function StatusDiffView:destroy()
   if self:is_destroyed() then return end
 
-  self:_close_commit_split()
+  if self._commit_view then self._commit_view:destroy() end
 
   View.destroy(self)
 end

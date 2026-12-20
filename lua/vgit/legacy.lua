@@ -25,6 +25,7 @@ legacy.SETTINGS = {
     setting = 'status_diff_view',
     options = { hunk_alignment = 'hunk_alignment' },
     keymaps = {
+      toggle_focus = 'toggle_focus',
       commit = 'commit',
       buffer_stage = 'stage',
       buffer_unstage = 'unstage',
@@ -56,9 +57,9 @@ legacy.SETTINGS = {
     keymaps = { save = 'commit_confirm' },
   },
   project_logs_preview = {
-    setting = nil,
+    setting = 'commit_picker',
     options = {},
-    keymaps = {},
+    keymaps = { next = 'next', previous = 'previous' },
   },
 }
 
@@ -76,13 +77,13 @@ legacy.COMMANDS = {
     return { 'log', '--buffer' }
   end,
   project_diff_preview = function()
-    return { 'status' }
+    return { 'status', '--preview' }
   end,
   project_logs_preview = function()
-    return { 'log' }
+    return { 'log', '--preview' }
   end,
   project_stash_preview = function()
-    return { 'stash' }
+    return { 'stash', '--preview' }
   end,
   project_commit_preview = function()
     return { 'commit' }
@@ -106,8 +107,11 @@ legacy.COMMANDS = {
   end,
 }
 
-function legacy.is_command(name)
-  return legacy.COMMANDS[name] ~= nil
+function legacy.translate_range(args)
+  local name = args[1]
+  if name ~= 'buffer_history_preview' and name ~= 'buffer_blame_preview' then return args end
+  local command = legacy.COMMANDS[name]()[1]
+  return { command, unpack(args, 2) }
 end
 
 function legacy.build_commands()

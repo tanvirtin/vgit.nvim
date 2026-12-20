@@ -272,6 +272,7 @@ function StashView:_create_search_component(items)
     items = items,
     popup = false,
     escape_to_normal = true,
+    start_normal = self._data and self._data.start_normal,
     height = self.SEARCH_HEIGHT,
     placeholder = 'No stashes found',
     on_move = on_move_fn,

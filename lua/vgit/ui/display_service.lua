@@ -33,7 +33,7 @@ function display_service.register_events()
   if _events_registered then return end
   _events_registered = true
 
-  _event_cleanups[#_event_cleanups + 1] = event.custom_on('VGitChange', refresh_active_view)
+  _event_cleanups[#_event_cleanups + 1] = event.custom_on('VGitSync', refresh_active_view)
 
   _event_cleanups[#_event_cleanups + 1] =
     event.disposable_on({ 'FocusGained', 'BufWritePost' }, event.async(refresh_active_view))

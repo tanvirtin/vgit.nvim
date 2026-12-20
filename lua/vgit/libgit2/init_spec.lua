@@ -25,8 +25,11 @@ describe('libgit2:', function()
           libgit2.shutdown()
         end)
 
-        local repo = require('vgit.libgit2.git_repo')
-        local conflict = require('vgit.libgit2.git_conflict')
+        local repo = require('vgit.git.git_repo')
+        local conflict = require('vgit.git.git_conflict')
+        for _, adapter in ipairs({ 'git_repo', 'git_conflict', 'git_diff', 'git_hunks' }) do
+          assert.is_not_nil(package.loaded['vgit.libgit2.' .. adapter], adapter)
+        end
         local root = vim.fn.getcwd()
         assert.matches('^1%.', libgit2.version)
         assert.equals(library_path, libgit2.library_path)

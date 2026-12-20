@@ -1506,72 +1506,37 @@ describe('StatusDiffView:', function()
     end)
 
     describe('commit', function()
-      it('should cancel on empty message via _confirm_commit', function()
-        view._commit_view = {
+      local function confirm(lines)
+        local editor = require('vgit.features.screens.CommitView')()
+        editor._component = {
           is_valid = function()
             return true
           end,
           get_lines = function()
-            return { '', '# comment line' }
+            return lines
           end,
-          destroy = function() end,
+          stop_insert = function() end,
         }
+        editor:confirm(mock_repo)
+      end
 
-        view:_confirm_commit()
-
+      it('cancels on an empty message', function()
+        confirm({ '', '# comment line' })
         eq(0, #repo_calls)
         assert.is_true(#info_messages > 0)
       end)
 
-      it('should filter out comment lines', function()
-        view._commit_view = {
-          is_valid = function()
-            return true
-          end,
-          get_lines = function()
-            return { 'feat: add new feature', '# This is a comment', 'More details here' }
-          end,
-          destroy = function() end,
-        }
-
-        view:_confirm_commit()
-
+      it('filters out comment lines and trims whitespace', function()
+        confirm({ ' feat: add new feature', '# This is a comment', 'More details here ' })
         eq(1, #repo_calls)
         eq('commit', repo_calls[1][1])
         eq('feat: add new feature\nMore details here', repo_calls[1][2])
       end)
 
-      it('should call repo:commit with message via _confirm_commit', function()
-        view._commit_view = {
-          is_valid = function()
-            return true
-          end,
-          get_lines = function()
-            return { 'feat: add new feature' }
-          end,
-          destroy = function() end,
-        }
-
-        view:_confirm_commit()
-
+      it('commits a single line and reports success', function()
+        confirm({ 'test commit' })
         eq(1, #repo_calls)
-        eq('commit', repo_calls[1][1])
-        eq('feat: add new feature', repo_calls[1][2])
-      end)
-
-      it('should show success message after commit', function()
-        view._commit_view = {
-          is_valid = function()
-            return true
-          end,
-          get_lines = function()
-            return { 'test commit' }
-          end,
-          destroy = function() end,
-        }
-
-        view:_confirm_commit()
-
+        eq('test commit', repo_calls[1][2])
         assert.is_true(#info_messages > 0)
       end)
     end)

@@ -284,8 +284,8 @@ function Element:on(event_name, callback)
 end
 
 function Element:on_click(clicks, opts)
-  if not self:is_valid() then return function() end end
-  return mouse.attach(self._buffer, vim.tbl_extend('force', opts or {}, { clicks = clicks }))
+  local buffer = self:is_valid() and self._buffer
+  return mouse.attach(buffer, vim.tbl_extend('force', opts or {}, { clicks = clicks }))
 end
 
 function Element:attach_to_changes(opts)

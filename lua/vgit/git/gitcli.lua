@@ -1,4 +1,5 @@
 local lazy = require('vgit.core.lazy')
+local runtime = require('vgit.core.task')
 
 local env = lazy('vgit.core.env')
 local Spawn = lazy('vgit.core.Spawn')
@@ -30,7 +31,7 @@ end
 function gitcli._spawn(command, args, opts)
   local outcome = { stdout = {}, stderr = {} }
 
-  outcome.code, outcome.signal, outcome.spawn_err = vim.async.await(function(done)
+  outcome.code, outcome.signal, outcome.spawn_err = runtime.await(function(done)
     return Spawn({
       command = command,
       args = args,
@@ -101,7 +102,7 @@ function gitcli._build_wait_failure(args, reason)
 end
 
 gitcli.task = function(args, opts)
-  return vim.async
+  return runtime
     .run(function()
       return gitcli._run(args, opts)
     end)

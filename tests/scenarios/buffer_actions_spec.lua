@@ -199,6 +199,37 @@ describe('scenario: commands', function()
           end
 
           local commands = complete('VGit ')
+          local exports = ctx.editor.terminal:rpc_eval_json('vim.tbl_keys(require(\'vgit\'))')
+          for _, name in ipairs({
+            'help',
+            'setup',
+            'toggle_tracing',
+            'toggle_live_blame',
+            'toggle_live_gutter',
+            'toggle_diff_preference',
+            'hunk_up',
+            'hunk_down',
+            'buffer_reset',
+            'buffer_stage',
+            'buffer_unstage',
+            'buffer_hunk_reset',
+            'buffer_hunk_stage',
+            'buffer_hunk_preview',
+            'buffer_diff_preview',
+            'buffer_blame_preview',
+            'buffer_history_preview',
+            'buffer_conflict_accept_both',
+            'buffer_conflict_accept_current',
+            'buffer_conflict_accept_incoming',
+            'project_diff_preview',
+            'project_logs_preview',
+            'project_stash_preview',
+            'project_commit_preview',
+            'project_commits_preview',
+          }) do
+            assert.is_true(vim.tbl_contains(exports, name), 'missing Lua export ' .. name)
+            assert.is_true(vim.tbl_contains(commands, name), 'missing completion ' .. name)
+          end
           for _, name in ipairs({
             'diff',
             'blame',
@@ -217,6 +248,9 @@ describe('scenario: commands', function()
             )
           end
 
+          for _, cmd in ipairs({ 'status', 'log', 'stash' }) do
+            assert.are.same({ '--preview' }, complete('VGit ' .. cmd .. ' --pr'))
+          end
           assert.are.same({ 'add', 'apply', 'pop', 'drop', 'clear' }, complete('VGit stash '))
           assert.are.same({ 'add', 'remove', 'switch' }, complete('VGit worktree '))
         end,

@@ -134,6 +134,10 @@ function SplitDiffComponent:get_component(id)
   return nil
 end
 
+function SplitDiffComponent:focus()
+  self.children.current:focus()
+end
+
 function SplitDiffComponent:enable_cursorline()
   self:_for_both(function(c)
     c:enable_cursorline()

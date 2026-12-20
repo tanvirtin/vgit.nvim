@@ -32,7 +32,12 @@ function fs.detect_filetype(filename)
       ft = vim.filetype.match({ filename = name })
       if ft then return ft end
     else
-      return vim.filetype.match({ filename = 'x.' .. ext })
+      local detected = vim.filetype.match({ filename = 'x.' .. ext })
+      if detected then return detected end
+      -- Older runtimes need buffer contents to classify these names.
+      if ext == 'txt' then return 'text' end
+      if ext == 'sh' or ext == 'bashrc' then return 'sh' end
+      return nil
     end
   end
 end

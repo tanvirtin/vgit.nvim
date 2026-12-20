@@ -399,6 +399,19 @@ end
 
 function View:on_git_change() end
 
+function View:_register_diff_actions(keys, actions)
+  for _, action in ipairs(actions) do
+    local name, method, opts = action[1], action[2], action[3]
+    local key = keymap.get_key(keys[name])
+    if key then
+      local function invoke()
+        self[method or name](self, opts)
+      end
+      self:_register_keymap(self._diff_component, 'n', key, invoke)
+    end
+  end
+end
+
 function View:_register_keymap(component, mode, key, handler)
   local fn, cleanup = event.debounce_async(handler, self.DEBOUNCE_MS or 100)
   table.insert(self._debounce_cleanups, cleanup)

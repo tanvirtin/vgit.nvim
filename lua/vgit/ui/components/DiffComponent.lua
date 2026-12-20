@@ -126,6 +126,14 @@ function DiffComponent:render()
   self:render_folds()
 end
 
+function DiffComponent:get_file_lnum()
+  local lines = self.state.lines_changes
+  for i = math.min(self:get_lnum(), #lines), 1, -1 do
+    local lnum = tonumber(lines[i].line_number)
+    if lnum then return lnum end
+  end
+end
+
 function DiffComponent:clear_lines()
   self:with_element(function(el)
     el:clear_extmarks()

@@ -735,7 +735,7 @@ describe('git_buffer_store (integration with real GitBuffer):', function()
     vim.fn.delete(temp_file)
   end)
 
-  it('should clear blob cache on all real GitBuffers during VGitChange loop', function()
+  it('should clear blob cache on all real GitBuffers during VGitSync loop', function()
     local bufnr = create_buf(test_file)
     local git_buffer = GitBuffer(bufnr)
     git_buffer:sync()

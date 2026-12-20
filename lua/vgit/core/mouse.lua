@@ -75,11 +75,11 @@ local function set_click_mapping(bufnr, mode, count, lhs)
   })
 end
 
+local function noop() end
+
 function mouse.attach(buffer, opts)
   local bufnr = resolve_bufnr(buffer)
-  if not bufnr then return function() end end
-  if not opts or type(opts.clicks) ~= 'table' then return function() end end
-  if not vim.api.nvim_buf_is_valid(bufnr) then return function() end end
+  if not bufnr or not opts or type(opts.clicks) ~= 'table' or not vim.api.nvim_buf_is_valid(bufnr) then return noop end
 
   prune_invalid_buffers()
 
