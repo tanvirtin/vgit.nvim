@@ -1,484 +1,228 @@
-<div align="center">
-  <h1>VGit</h1>
-  
-  <table>
-      <tr>
-          <td>
-              <strong>Visual Git Plugin for Neovim to enhance your git experience</strong>
-          </tr>
-      </td>
-  </table>
-  
-  [![Lua](https://img.shields.io/badge/Lua-blue.svg?style=for-the-badge&logo=lua)](http://www.lua.org)
-  [![Neovim](https://img.shields.io/badge/Neovim%200.8+-green.svg?style=for-the-badge&logo=neovim)](https://neovim.io)
-  
-  <a href="https://github.com/tanvirtin/vgit.nvim/actions?query=workflow%3ACI">
-      <img src="https://github.com/tanvirtin/vgit.nvim/workflows/CI/badge.svg?branch=main" alt="CI" />
-  </a>
-  <a href="https://opensource.org/licenses/MIT">
-      <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License" />
-  </a>
-</div>
+# VGit
 
-<br />
+> **V2 is available for testing.** This README covers the [v2.0.0 release candidate](https://github.com/tanvirtin/vgit.nvim/tree/v2.0.0). Installing from `main` still gives you v1. To keep using v1, leave your configuration unchanged and follow the [v1 setup guide](https://github.com/tanvirtin/vgit.nvim/blob/2598a88ff2aab370f194b6c6708593262a0dd52f/README.md).
 
-<p align="center">
-  VGit's feature views are designed to be lightning-fast. Whether you're diving into a file's history, comparing changes, or managing stashes.
-</p>
+Git views for Neovim: status and commits, diffs, hunk actions, blame, history, stashes, branches and worktrees, remotes, permalinks, conflict resolution, multi-repository workspaces, and an API for diffing in-memory text. File icons for status views are built in.
 
-### Project Diff Preview
----
+## Requirements
 
-Explore all changes in your project at a glance. The diff preview displays modified files and highlights the changes for better project-wide management.
+- Neovim >= 0.10
+- Git >= 2.18.0
+- Linux (`linux-gnu*`) or macOS (`Darwin`)
 
-![Project Diff Preview](https://github.com/user-attachments/assets/68d7e6bf-06da-4279-95b7-5baea5303c1f)
+No additional Neovim plugins are required. The libgit2 backend is optional.
 
-### Project Logs Preview
----
+## Installation
 
-View and filter the logs of your current branch in an intuitive interface. Select logs and open detailed commit previews effortlessly.
+These examples select the `v2.0.0` release candidate branch. The default branch still runs v1. Call `setup()` once.
 
-![Project Logs Preview](https://github.com/user-attachments/assets/187ec555-47c4-4c43-b52f-aa5cd9f7b04c)
+vim-plug:
 
-### Project Stash Preview
----
+```vim
+call plug#begin()
+Plug 'tanvirtin/vgit.nvim', { 'branch': 'v2.0.0' }
+call plug#end()
 
-Easily manage and preview all your stashed changes in one place. Keep your work organized and accessible.
+lua require('vgit').setup()
+```
 
-![Project Stash Preview](https://github.com/user-attachments/assets/b67b8594-c137-4497-915c-0c64595d8167)
-
-### Buffer Diff Preview
----
-
-Visually compare your current buffer with its version in the Git index. If focused on a hunk, this preview zooms into the relevant changes for a streamlined review experience.
-
-![Buffer Diff Preview](https://github.com/user-attachments/assets/103122f1-4748-417c-9318-f1934da0186c)
-
-### Buffer Blame Preview
----
-
-Gain instant insight into the author and commit history of any line in your buffer. This feature enables seamless tracing of code changes.
-
-![Buffer Blame Preview](https://github.com/user-attachments/assets/990110ac-4ca8-416e-a600-49f903bd93af)
-
-### Buffer History Preview
----
-
-Dive into the history of your file with a detailed view of all its Git iterations. See how the file has evolved through various commits.
-
-![Buffer History Preview](https://github.com/user-attachments/assets/0c4ddc13-2245-4a49-aa5f-6150f8a2fad1)
-
-### Conflict Management
-
-VGit simplifies conflict resolution by clearly highlighting different segments of a conflict and giving you the flexibility to choose the necessary changes,
-making it easy to merge and resolve conflicts efficiently.
-
-![Conflict Management](https://github.com/user-attachments/assets/8b4e2eb6-e0b6-4702-8aad-9c46fd345a71)
-
-### Live Blame
----
-
-Enable live blame annotations directly in your editor to see the author and commit for each line in real time. Perfect for understanding the evolution of code at a glance.
-
-![Live blame](https://github.com/user-attachments/assets/2dc4c57d-c9d1-40d4-9f20-54a5f5cf1743)
-
-**Requirements**
----
-- Neovim `0.10+`
-- Git `2.18.0+`
-- Supported Operating Systems:
-    - `linux-gnu*`
-    - `Darwin`
-
-**Installation**
----
-
-> [!NOTE]
-> Package managers with lazy loading is necessary for installation.
-
-Using [packer.nvim](https://github.com/wbthomason/packer.nvim)
+packer.nvim:
 
 ```lua
 use {
   'tanvirtin/vgit.nvim',
-  requires = { 'nvim-lua/plenary.nvim', 'nvim-tree/nvim-web-devicons' },
-  -- Lazy loading on 'VimEnter' event is necessary.
-  event = 'VimEnter',
+  branch = 'v2.0.0',
   config = function() require("vgit").setup() end,
 }
 ```
 
-Using [lazy.nvim](https://github.com/folke/lazy.nvim)
+lazy.nvim:
 
 ```lua
 {
   'tanvirtin/vgit.nvim',
-  dependencies = { 'nvim-lua/plenary.nvim', 'nvim-tree/nvim-web-devicons' },
-  -- Lazy loading on 'VimEnter' event is necessary.
-  event = 'VimEnter',
+  branch = 'v2.0.0',
   config = function() require("vgit").setup() end,
 }
 ```
 
-**Setup**
----
-You must instantiate the plugin in order for the features to work.
+Run `:checkhealth vgit` to check Neovim, Git, plugin status and configuration.
+
+## Setup
+
 ```lua
 require('vgit').setup()
 ```
 
-> [!NOTE]
-> Highlights, signs, keymappings are few examples of what can be configured in VGit.
-> Advanced setting should only be used if you intend to change functionality 
-> provided by default. 
-
----
-
-<details><summary><b>Show advanced setup</b></summary>
+Configuration is optional. Run `:help vgit-configuration` for all settings and defaults; defaults are defined in `lua/vgit/settings/`. Common options:
 
 ```lua
 require('vgit').setup({
   keymaps = {
-    ['n <C-k>'] = function() require('vgit').hunk_up() end,
-    {
-      mode = 'n',
-      key = '<C-j>',
-      handler = 'hunk_down',
-      desc = 'Go down in the direction of the hunk',
-    }
-    ['n <leader>gs'] = function() require('vgit').buffer_hunk_stage() end,
-    ['n <leader>gr'] = function() require('vgit').buffer_hunk_reset() end,
-    ['n <leader>gp'] = function() require('vgit').buffer_hunk_preview() end,
-    ['n <leader>gb'] = 'buffer_blame_preview',
-    ['n <leader>gf'] = function() require('vgit').buffer_diff_preview() end,
-    ['n <leader>gh'] = function() require('vgit').buffer_history_preview() end,
-    ['n <leader>gu'] = function() require('vgit').buffer_reset() end,
-    ['n <leader>gd'] = function() require('vgit').project_diff_preview() end,
-    ['n <leader>gx'] = function() require('vgit').toggle_diff_preference() end,
+    ['n <C-k>'] = 'hunk_up',
+    ['n <C-j>'] = 'hunk_down',
+    ['n <leader>gs'] = 'buffer_hunk_stage',
+    ['n <leader>gr'] = 'buffer_hunk_reset',
+    ['n <leader>gu'] = 'buffer_reset',
+    ['n <leader>gx'] = 'toggle_diff_preference',
   },
   settings = {
-    -- You can either allow corresponding mapping for existing hl, or re-define them yourself entirely.
-    hls = {
-      GitCount = 'Keyword',
-      GitSymbol = 'CursorLineNr',
-      GitTitle = 'Directory',
-      GitSelected = 'QuickfixLine',
-      GitBackground = 'Normal',
-      GitAppBar = 'StatusLine',
-      GitHeader = 'NormalFloat',
-      GitFooter = 'NormalFloat',
-      GitBorder = 'LineNr',
-      GitLineNr = 'LineNr',
-      GitComment = 'Comment',
-      GitSignsAdd = {
-        gui = nil,
-        fg = '#d7ffaf',
-        bg = nil,
-        sp = nil,
-        override = false,
-      },
-      GitSignsChange = {
-        gui = nil,
-        fg = '#7AA6DA',
-        bg = nil,
-        sp = nil,
-        override = false,
-      },
-      GitSignsDelete = {
-        gui = nil,
-        fg = '#e95678',
-        bg = nil,
-        sp = nil,
-        override = false,
-      },
-      GitSignsAddLn = 'DiffAdd',
-      GitSignsDeleteLn = 'DiffDelete',
-      GitWordAdd = {
-        gui = nil,
-        fg = nil,
-        bg = '#5d7a22',
-        sp = nil,
-        override = false,
-      },
-      GitWordDelete = {
-        gui = nil,
-        fg = nil,
-        bg = '#960f3d',
-        sp = nil,
-        override = false,
-      },
-      GitConflictCurrentMark = 'DiffAdd',
-      GitConflictAncestorMark = 'Visual',
-      GitConflictIncomingMark = 'DiffChange',
-      GitConflictCurrent = 'DiffAdd',
-      GitConflictAncestor = 'Visual',
-      GitConflictMiddle = 'Visual',
-      GitConflictIncoming = 'DiffChange',
-    },
     live_blame = {
       enabled = true,
-      format = function(blame, git_config)
-        local config_author = git_config['user.name']
-        local author = blame.author
-        if config_author == author then
-          author = 'You'
-        end
-        local time = os.difftime(os.time(), blame.author_time)
-          / (60 * 60 * 24 * 30 * 12)
-        local time_divisions = {
-          { 1, 'years' },
-          { 12, 'months' },
-          { 30, 'days' },
-          { 24, 'hours' },
-          { 60, 'minutes' },
-          { 60, 'seconds' },
-        }
-        local counter = 1
-        local time_division = time_divisions[counter]
-        local time_boundary = time_division[1]
-        local time_postfix = time_division[2]
-        while time < 1 and counter ~= #time_divisions do
-          time_division = time_divisions[counter]
-          time_boundary = time_division[1]
-          time_postfix = time_division[2]
-          time = time * time_boundary
-          counter = counter + 1
-        end
-        local commit_message = blame.commit_message
-        if not blame.committed then
-          author = 'You'
-          commit_message = 'Uncommitted changes'
-          return string.format(' %s • %s', author, commit_message)
-        end
-        local max_commit_message_length = 255
-        if #commit_message > max_commit_message_length then
-          commit_message = commit_message:sub(1, max_commit_message_length) .. '...'
-        end
-        return string.format(
-          ' %s, %s • %s',
-          author,
-          string.format(
-            '%s %s ago',
-            time >= 0 and math.floor(time + 0.5) or math.ceil(time - 0.5),
-            time_postfix
-          ),
-          commit_message
-        )
-      end,
+      debounce_ms = 200,
     },
     live_gutter = {
       enabled = true,
-      edge_navigation = true, -- This allows users to navigate within a hunk
+      debounce_ms = 200,
+      edge_navigation = true,
     },
     scene = {
+      disable_diagnostics = false, -- diff buffers and unresolved conflicts
       diff_preference = 'unified', -- unified or split
-      keymaps = {
-        quit = 'q'
-      }
     },
-    diff_preview = {
-      keymaps = {
-        reset = 'r',
-        buffer_stage = 'S',
-        buffer_unstage = 'U',
-        buffer_hunk_stage = 's',
-        buffer_hunk_unstage = 'u',
-        toggle_view = 't',
-      },
+    hunks = {
+      confirm_reset = true, -- single hunk discards in diff views
     },
-    project_diff_preview = {
-      keymaps = {
-        commit = 'C',
-        buffer_stage = 's',
-        buffer_unstage = 'u',
-        buffer_hunk_stage = 'gs',
-        buffer_hunk_unstage = 'gu',
-        buffer_reset = 'r',
-        stage_all = 'S',
-        unstage_all = 'U',
-        reset_all = 'R',
-      },
+    git = {
+      cmd = 'git',
+      algorithm = 'myers',
+      auto_repository_detection = true,
+      repository_scan_max_depth = 1,
+      repository_scan_ignored_folders = { 'node_modules' },
     },
-    project_stash_preview = {
-      keymaps = {
-        add = 'A',
-        apply = 'a',
-        pop = 'p',
-        drop = 'd',
-        clear = 'C'
-      },
-    },
-    project_logs_preview = {
-      keymaps = {
-        previous = '-',
-        next = '=',
-      },
-    },
-    project_commit_preview = {
-      keymaps = {
-        save = 'S',
-      },
-    },
-    signs = {
-      priority = 10,
-      definitions = {
-        -- The sign definitions you provide will automatically be instantiated for you.
-        GitConflictCurrentMark = {
-          linehl = 'GitConflictCurrentMark',
-          texthl = nil,
-          numhl = nil,
-          icon = nil,
-          text = '',
-        },
-        GitConflictAncestorMark = {
-          linehl = 'GitConflictAncestorMark',
-          texthl = nil,
-          numhl = nil,
-          icon = nil,
-          text = '',
-        },
-        GitConflictIncomingMark = {
-          linehl = 'GitConflictIncomingMark',
-          texthl = nil,
-          numhl = nil,
-          icon = nil,
-          text = '',
-        },
-        GitConflictCurrent = {
-          linehl = 'GitConflictCurrent',
-          texthl = nil,
-          numhl = nil,
-          icon = nil,
-          text = '',
-        },
-        GitConflictAncestor = {
-          linehl = 'GitConflictAncestor',
-          texthl = nil,
-          numhl = nil,
-          icon = nil,
-          text = '',
-        },
-        GitConflictMiddle = {
-          linehl = 'GitConflictMiddle',
-          texthl = nil,
-          numhl = nil,
-          icon = nil,
-          text = '',
-        },
-        GitConflictIncoming = {
-          linehl = 'GitConflictIncoming',
-          texthl = nil,
-          numhl = nil,
-          icon = nil,
-          text = '',
-        },
-        GitSignsAddLn = {
-          linehl = 'GitSignsAddLn',
-          texthl = nil,
-          numhl = nil,
-          icon = nil,
-          text = '',
-        },
-        GitSignsDeleteLn = {
-          linehl = 'GitSignsDeleteLn',
-          texthl = nil,
-          numhl = nil,
-          icon = nil,
-          text = '',
-        },
-        GitSignsAdd = {
-          texthl = 'GitSignsAdd',
-          numhl = nil,
-          icon = nil,
-          linehl = nil,
-          text = '┃',
-        },
-        GitSignsDelete = {
-          texthl = 'GitSignsDelete',
-          numhl = nil,
-          icon = nil,
-          linehl = nil,
-          text = '┃',
-        },
-        GitSignsChange = {
-          texthl = 'GitSignsChange',
-          numhl = nil,
-          icon = nil,
-          linehl = nil,
-          text = '┃',
-        },
-      },
-      usage = {
-        -- Please ensure these signs are defined.
-        screen = {
-          add = 'GitSignsAddLn',
-          remove = 'GitSignsDeleteLn',
-          conflict_current_mark = 'GitConflictCurrentMark',
-          conflict_current = 'GitConflictCurrent',
-          conflict_middle = 'GitConflictMiddle',
-          conflict_incoming_mark = 'GitConflictIncomingMark',
-          conflict_incoming = 'GitConflictIncoming',
-          conflict_ancestor_mark = 'GitConflictAncestorMark',
-          conflict_ancestor = 'GitConflictAncestor'
-        },
-        main = {
-          add = 'GitSignsAdd',
-          remove = 'GitSignsDelete',
-          change = 'GitSignsChange',
-        },
-      },
-    },
-    symbols = {
-      void = '⣿',
-      open = '',
-      close = '',
-    },
-  }
+  },
 })
 ```
 
-</details>
+## Commands
 
+| Command                                                                    | Description                                                                                                                                                  |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `:VGit status`                                                             | Staged, unstaged and untracked changes. Stage, unstage, reset, commit and stash files or hunks.                                                              |
+| `:VGit diff [--staged] [--buffer] [<ref>[..<ref>]] [-- <files>]`           | Changes of the workspace, of a file, or between refs. `--buffer` opens the current file at the hunk under the cursor.                                        |
+| `:VGit hunk`                                                               | The hunk under the cursor in a lens below the cursor line. `s` stages it, `r` resets it, `<enter>` jumps to it.                                              |
+| `:VGit blame [--screen] [<file>] [<line>]`                                 | Blame of the line under the cursor; `<enter>` opens its commit. `--screen` opens whole-file blame.                                                           |
+| `:VGit log [--buffer \| <file>]`                                           | Searchable history of the current branch. Mark commits with `<Tab>` to open them together. With a file, shows every revision of that file.                   |
+| `:VGit show [<commit>...] [-- <files>]`                                    | Changes of one or more commits (default `HEAD`), optionally only `<files>`.                                                                                  |
+| `:VGit commit`                                                             | Commit staged changes with `:write` or `<C-s>`.                                                                                                              |
+| `:VGit stash [add \| apply [n] \| pop [n] \| drop [n] \| clear]`           | Open the stash view or run a stash action directly. In the view, `<Esc>` leaves search, `j`/`k` pick a stash, and `a`/`p`/`d`/`C` apply, pop, drop or clear. |
+| `:10,20VGit blame`                                                         | Show blame for the selected lines.                                                                                                                           |
+| `:10,20VGit log`                                                           | List commits that changed those lines with `git log -L`.                                                                                                     |
+| `:[range]VGit link [copy \| open] [remote]`                                | Copy or open a GitHub.com or GitLab.com permalink for the current line or range at `HEAD`. Defaults to `origin`.                                             |
+| `:VGit remote [list]`                                                      | List remotes. Use `add NAME URL`, `rename OLD NEW`, or `remove NAME` to manage them.                                                                         |
+| `:VGit remote fetch \| pull \| push [remote] [refspec]`                    | Exchange changes with a remote, for example `:VGit remote fetch origin`.                                                                                     |
+| `:VGit branch`                                                             | Show repository branches.                                                                                                                                    |
+| `:VGit worktree [add <path> [<branch>] \| remove <path> \| switch <path>]` | Manage repository worktrees.                                                                                                                                 |
+| `:VGit debug on \| off \| status \| open`                                  | Debug logging.                                                                                                                                               |
 
-## Status Line
+## Default keymaps
 
-Use `b:vgit_status`, a table containing the current buffer's number of `added`, `removed`, `changed` lines.
+Global hunk navigation is configured through `setup({ keymaps = ... })`. Each view has its own defaults under `settings.<view>.keymaps`:
 
-Example:
-```viml
-set statusline+=%{get(b:,'vgit_status','')}
+| View                               | Default keys                                                                                                                                                                                                                |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status (`status_diff_view`)        | `s`/`u`/`r` file · `gs`/`gu`/`gr` hunk · `S`/`U`/`R` all · `<Tab>` switch focus · `C` commit · `S` confirm in normal mode · `<C-s>` save · `q` cancel · `J`/`K` next/previous file · `t` toggle staged/unstaged · `n` stash |
+| File diff (`file_diff_view`)       | `S`/`U`/`R` stage/unstage/reset file · `s`/`u`/`r` stage/unstage/reset hunk · `t` toggle staged/unstaged                                                                                                                    |
+| Log (`commit_picker`)              | `<Esc>` leave search · `-`/`=` previous/next page in normal mode                                                                                                                                                            |
+| Project diff (`project_diff_view`) | `<cr>` jump to file · `x` toggle split/unified · `b` blame                                                                                                                                                                  |
+| Hunk lens (`hunk_lens`)            | `s` stage hunk · `r` reset hunk · `<enter>` jump to hunk                                                                                                                                                                    |
+| Blame screen (`blame_view`)        | `<CR>` parent commit · `<BS>` child commit · `d` commit diff · `D` project diff · `<C-j>`/`<C-k>` next/previous segment                                                                                                     |
+| Stash (`stash_view`)               | `A` add · `a` apply · `p` pop · `d` drop · `C` clear all                                                                                                                                                                    |
+| Hunks (`hunks`)                    | `<C-j>` next hunk · `<C-k>` previous hunk                                                                                                                                                                                   |
+| Scene (`scene`)                    | `<esc>` quit the current view                                                                                                                                                                                               |
+
+## Functions
+
+Every function is also a `:VGit` subcommand and can be named as a string in `keymaps`.
+
+| Function                          | Description                                                     |
+| --------------------------------- | --------------------------------------------------------------- |
+| `help`                            | Help for the open view, or `:help vgit`.                        |
+| `setup`                           | Initialize VGit. Must be called before using the plugin.        |
+| `hunk_up` / `hunk_down`           | Move to the previous / next hunk or conflict.                   |
+| `buffer_hunk_stage`               | Stage the hunk under the cursor.                                |
+| `buffer_hunk_reset`               | Reset the hunk under the cursor to HEAD.                        |
+| `buffer_stage` / `buffer_unstage` | Stage / unstage all changes in the current buffer.              |
+| `buffer_reset`                    | Reset the buffer to HEAD, discarding changes.                   |
+| `buffer_conflict_accept_both`     | Accept both changes from the conflict under the cursor.         |
+| `buffer_conflict_accept_current`  | Accept the current changes from the conflict under the cursor.  |
+| `buffer_conflict_accept_incoming` | Accept the incoming changes from the conflict under the cursor. |
+| `toggle_diff_preference`          | Switch between `split` and `unified` diff.                      |
+| `toggle_live_gutter`              | Toggle Git gutter signs.                                        |
+| `toggle_live_blame`               | Toggle live blame.                                              |
+
+## Multiple repositories
+
+VGit detects the repository of the working directory, repositories in child folders, and repositories of open buffers. Detection is configured under `settings.git`:
+
+- `auto_repository_detection`: `true` (default), `'sub_folders'`, `'open_buffers'`, or `false`.
+- `repository_scan_max_depth`: folder levels below the working directory to search. Default `1`.
+- `repository_scan_ignored_folders`: folder names never searched. Default `{ 'node_modules' }`.
+
+`:VGit status` groups changes by repository. `:VGit diff` shows changes from every repository with each path prefixed by its repository name. Single-repository commands such as `:VGit log` use the repository of the open file, or ask which repository to use when no file is open. `g:vgit_branch` follows the repository of the focused buffer.
+
+## Library API
+
+`require('vgit.api')` provides diffing and read-only diff views for any two texts. It needs no Git repository and works before `setup()`. Run `:help vgit-library` for the full schema and options.
+
+```lua
+local api = require('vgit.api')
+
+local diff = api.diff(old_lines, new_lines, { layout = 'split' })
+
+local patch = api.patch({
+  { filename = 'a.lua', old_lines = old_lines, new_lines = new_lines },
+}, {
+  header = false, -- omit file name rows
+  context = 3,    -- context lines around each change
+  syntax = true,  -- include treesitter captures
+  groups = true,  -- map semantic roles to Git* groups
+})
+
+local text = api.patch_text({
+  { filename = 'a.lua', old_lines = old_lines, new_lines = new_lines },
+})
+
+api.show({
+  files = {
+    { filename = 'a.lua', old_lines = old_lines, new_lines = new_lines },
+  },
+  layout = 'split', -- defaults to settings.scene.diff_preference
+})
 ```
 
-**API**
----
+## Status line
 
-<img width="350" alt="VGit Commands" src="https://github.com/user-attachments/assets/f9718464-079b-42ea-a04f-084d8de1df18" />
-<br />
+Use `b:vgit_status`, a table with the current buffer's `added`, `removed` and `changed` line counts. Example showing `+added ~changed -removed` in Git buffers:
 
-| Function Name | Description |
-|---------------|-------------|
-| `help` | Vim documentation |
-| `setup` | Sets VGit up for you. This plugin cannot be used before this function has been called. |
-| `hunk_up` | Moves the cursor to the hunk above the current cursor position. |
-| `hunk_down` | Moves the cursor to the hunk below the current cursor position. |
-| `buffer_hunk_preview` | Opens a diff preview showing the diff of the current buffer in comparison to that found in index. This preview will open up in a smaller window relative to where your cursor is. |
-| `buffer_diff_preview` | Opens a diff preview showing the diff of the current buffer in comparison to that found in index. If the command is called while being on a hunk, the window will open focused on the diff of that hunk. |
-| `buffer_history_preview` | Opens a diff preview along with a table of logs, enabling users to see different iterations of the file through it's lifecycle in git. |
-| `buffer_blame_preview` | Opens a preview detailing the blame of the line that based on the cursor position within the buffer. |
-| `buffer_hunk_stage` | Stages a hunk, if a cursor is on the hunk. |
-| `buffer_hunk_reset` | Removes all changes made in the buffer on the hunk the cursor is currently on to what exists in HEAD. |
-| `buffer_stage` | Stages all changes in the current buffer. |
-| `buffer_unstage` | Unstages all changes in the current buffer. |
-| `buffer_reset` | Removes all current changes in the buffer and resets it to the version in HEAD. |
-| `buffer_conflict_accept_both` | Acceps both changes from the conflict under cursor. |
-| `buffer_conflict_accept_current` | Accepts the current changes form the conflict under cursor. |
-| `buffer_conflict_accept_incoming` | Accepts the incoming changes form the conclict under cursor. |
-| `project_diff_preview` | Opens a diff preview along with a list of all the files that have been changed, enabling users to see all the files that were changed in the current project |
-| `project_logs_preview` [args] | Opens a preview listing all the logs in the current working branch. Users can filter the list by passing options to this list. Pressing the "tab" key on a list item will keep the item selected. Pressing the "enter" key on the preview will close the preview and open "project_commits_preview" with the selected commits |
-| `project_commit_preview` | Opens a preview through which staged changes can be committed |
-| `project_commits_preview` [args] | Opens a diff preview along with a list of all your commits |
-| `project_stash_preview` | Opens a preview of all your stash changes and provides you with the ability to manage these changes |
-| `toggle_diff_preference` | Used to switch between "split" and "unified" diff. |
-| `toggle_live_gutter` | Enables/disables git gutter signs. |
-| `toggle_live_blame` | Used to switch between "split" and "unified" diff. |
-| `toggle_tracing` | Enables/disables debug logs that are used internally by VGit to make suppressed logs visible. |
+```vim
+set statusline+=%{exists('b:vgit_status')?printf('+%d\ ~%d\ -%d',b:vgit_status.added,b:vgit_status.changed,b:vgit_status.removed):''}
+```
+
+## Upgrading from v1
+
+v1 configurations still work. Deprecated names show a one-time notice with the replacement command. Use these commands to keep the same starting focus and keyboard controls.
+
+| v1 function             | Replacement              |
+| ----------------------- | ------------------------ |
+| `project_diff_preview`  | `:VGit status --preview` |
+| `project_logs_preview`  | `:VGit log --preview`    |
+| `project_stash_preview` | `:VGit stash --preview`  |
+
+With `--preview`, status opens on the diff and quitting from the current side jumps to the selected line. Log and stash open in normal mode so you can act on results immediately. Without the flag, status starts on the file list and the pickers start in search.
+
+Run `:help vgit-upgrading` for function and setting mappings and default keymaps.
+
+## Development
+
+```bash
+make test-unit          # unit specs
+make test-scenario      # real-editor scenario tests
+make architecture       # module boundary checks
+make check              # luacheck and stylua format check
+make test               # unit and scenario tests
+```
+
+## License
+
+MIT
