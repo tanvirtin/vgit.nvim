@@ -75,7 +75,8 @@ describe('Window:', function()
       vim.o.winborder = previous
       assert(ok, result)
       win = result
-      eq('none', vim.api.nvim_win_get_config(win.win_id).border)
+      -- Neovim 0.11 omits the border field for borderless floats.
+      eq('none', vim.api.nvim_win_get_config(win.win_id).border or 'none')
     end)
 
     it('should throw an error if buffer is not provided', function()

@@ -162,12 +162,7 @@ function GitHistory:authors()
 end
 
 function GitHistory:iter()
-  local commits, _ = self:commits()
-  if not commits then
-    return function()
-      return nil
-    end
-  end
+  local commits = self:commits() or {}
 
   local i = 0
   return function()
