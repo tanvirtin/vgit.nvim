@@ -67,6 +67,17 @@ describe('Window:', function()
       assert.are.equal(win.win_id, vim.api.nvim_get_current_win())
     end)
 
+    it('should not inherit a border from winborder', function()
+      if vim.fn.exists('+winborder') == 0 then return end
+      local previous = vim.o.winborder
+      vim.o.winborder = 'bold'
+      local ok, result = pcall(Window.open, Window, buffer, vim.deepcopy(default_float_opts))
+      vim.o.winborder = previous
+      assert(ok, result)
+      win = result
+      eq('none', vim.api.nvim_win_get_config(win.win_id).border)
+    end)
+
     it('should throw an error if buffer is not provided', function()
       assert.has_error(function()
         Window:open()
